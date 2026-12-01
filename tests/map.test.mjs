@@ -167,7 +167,7 @@ test("Térkép (phone): the map with its search field and the mini pass", async 
     assert.equal(await page.locator("#col").isVisible(), false, "the column steps aside");
     assert.equal(await page.locator("#mapcard .mc-main .mid").textContent(), "07:00");
     assert.match(await page.locator("#mapcard .mc-main strong").textContent(), /Mátyás/);
-    assert.equal(await page.locator("#mapcard").getAttribute("class"), "mapcard go", "the pass, in amber");
+    assert.equal(await page.locator("#mapcard").getAttribute("class"), "mapcard is-pass", "the pass, on the navy panel (amber only from the visitor's own position)");
     assert.ok(await page.locator("#mapcard .mc-row").isVisible(), "the next time after it");
     const c = await page.evaluate(() => ({ card: document.querySelector("#mapcard").getBoundingClientRect(), tabs: document.querySelector("#tabs").getBoundingClientRect().top }));
     assert.ok(c.tabs - c.card.bottom >= 0 && c.tabs - c.card.bottom <= 16, `the mini pass floats just above the tab bar (${c.tabs - c.card.bottom}px)`);

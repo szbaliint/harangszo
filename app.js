@@ -585,7 +585,8 @@ const headLine = d => `${DAYN[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}.
 function passHTML(x, m) {
   const c = x.c, notes = [x.i.g.includes("vigil") ? "vasárnapra érvényes" : "", x.i.n, ...x.i.g.filter(t => t !== "vigil").map(C.tagLabel)].filter(Boolean).join(" · ");
   const meta = [kindShort(c, x.i), kmText(x.dist), x.walk != null ? x.walk + " perc gyalog" : ""].filter(Boolean).join(" · ");
-  return `<article class="pass" data-id="${c.id}">${hasPhoto(c) ? photoHTML(c, "pass-ph") : ""}<div class="pass-body">
+  // Amber only from the visitor's own position; from a town's default point the navy panel.
+  return `<article class="pass${mine() ? " go" : ""}" data-id="${c.id}">${hasPhoto(c) ? photoHTML(c, "pass-ph") : ""}<div class="pass-body">
     <p class="pass-st" id="i-st">${esc(passStatus(x, m))}</p><p class="pass-t" id="i-time">${esc(showT(x.i.t))}</p>
     <a class="pass-go" id="i-dir" href="${dirOf(c)}" target="_blank" rel="noopener noreferrer">Útvonal</a>
     <h2 class="pass-name" id="i-name">${esc(c.name)}</h2><p class="pass-meta" id="i-meta">${esc(meta)}</p>${notes ? `<p class="pass-meta" id="i-note">${esc(notes)}</p>` : ""}</div>
@@ -718,20 +719,20 @@ function renderMapList(rows) {
 /* ---------- Térkép (phone): the mini pass of the tapped or the next church ---------- */
 function renderMapCard() {
   const el = $("#mapcard");
-  el.classList.remove("go");
+  el.classList.remove("go", "is-pass");
   if (S.loading || S.error) { el.innerHTML = `<p class="mc-msg">${S.error ? esc(S.error) : "Templomok betöltése…"}</p>`; return; }
   const dep = departures(), m = nowMin();
-  let x = null;
+  let x = null, isPass = false;
   if (S.pick && BY_ID.has(S.pick)) {
     const c = BY_ID.get(S.pick), di = dayInfoCached(c, dayContext(now())), dist = distOf(c);
     const up = di.items.filter(i => i.t && !i.away && ALLK.includes(i.k) && mins(i.end || i.t) >= m);
     const i = up.find(i => MASSK.includes(i.k)) || up[0];
     x = i ? depOf(c, dist, i, m) : { c, dist, i: null, walk: walkMin(dist) };
-  } else if (dep.pass) { x = dep.pass; el.classList.add("go"); }
+  } else if (dep.pass) { x = dep.pass; isPass = true; el.classList.add("is-pass"); if (mine()) el.classList.add("go"); }
   if (!x) { el.innerHTML = `<p class="mc-msg">Ma már nincs több ismert szentmise vagy gyóntatás a közelben.</p>`; return; }
   const after = dep.rows.find(r => r.c.id !== x.c.id), st = x.i ? statusOf(x, m) : null;
-  // The pass (amber) says its own status first in words; a tapped church gets the board's status chip.
-  const isPass = el.classList.contains("go");
+  // The pass (navy; amber from the visitor's own position) says its own status first in words; a tapped church gets
+  // the board's status chip.
   const meta = [isPass ? passStatus(x, m) : "", x.i ? kindShort(x.c, x.i) : "ma már nincs", kmText(x.dist), x.walk != null ? x.walk + " perc gyalog" : ""].filter(Boolean).join(" · ");
   el.innerHTML = `<button class="mc-main" type="button" data-id="${x.c.id}"><b class="mid">${x.i ? esc(showT(x.i.t)) : "–"}</b><span class="mc-t"><strong>${esc(x.c.name)}</strong>`
     + `<span>${esc(meta)}</span></span>${st && !isPass ? `<span class="chip ${st.cls}">${esc(st.text)}</span>` : ""}</button>`

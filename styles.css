@@ -168,21 +168,29 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 .bhead .ui-seg button[aria-pressed="true"]{background:#ffffff;color:#14213d;box-shadow:none}
 
 /* ===== The pass: the Mass (or confession) to leave for now ===== */
-.pass{position:relative;margin:16px 16px 6px;border-radius:var(--r-card);background:var(--amber);color:var(--amber-ink);overflow:hidden;
+/* Measured from a town's default point it is only the next one: the board's navy panel, white type. Amber (.go) only
+   when it comes from the visitor's own position, where it really is the one to leave for. */
+.pass{position:relative;margin:16px 16px 6px;border-radius:var(--r-card);background:var(--board-2);color:#ffffff;overflow:hidden;
   transition:transform .3s var(--spring)}
 .pass:has(.pass-open:active){transform:scale(.985);transition-duration:.08s}
-.pass-ph{position:relative;height:128px;overflow:hidden;background:#e0a200}
+.pass-ph{position:relative;height:128px;overflow:hidden;background:var(--board)}
 .pass-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:16px 18px 17px}
-.pass-st{margin:0;font:700 var(--fs-0)/1.2 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--amber-2)}
+.pass-st{margin:0;font:700 var(--fs-0)/1.2 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--on-board-3)}
 .pass-t{margin:0;font:800 var(--fs-pass)/1 var(--f-body);letter-spacing:-.02em}
 .pass-name{grid-column:1/-1;margin:8px 0 0;font:800 18px/1.2 var(--f-display);overflow-wrap:anywhere;hyphens:auto;text-wrap:balance}
-.pass-meta{grid-column:1/-1;margin:3px 0 0;font:600 14px/1.35 var(--f-body);color:var(--amber-3)}
+.pass-meta{grid-column:1/-1;margin:3px 0 0;font:600 14px/1.35 var(--f-body);color:var(--on-board-3)}
 .pass-go{position:relative;z-index:2;grid-row:1/3;grid-column:2;align-self:center;display:inline-grid;place-items:center;height:44px;padding:0 18px;border-radius:22px;
-  background:#14213d;color:#ffffff;font:800 15px/1 var(--f-body);text-decoration:none;transition:transform .25s var(--spring)}
+  background:#ffffff;color:#14213d;font:800 15px/1 var(--f-body);text-decoration:none;transition:transform .25s var(--spring)}
 .pass-go:active{transform:scale(.95);transition-duration:0s}
 .pass-open{position:absolute;z-index:1;inset:0;width:100%;padding:0;border:0;background:none;cursor:pointer}
-.pass-open:focus-visible{outline-offset:-4px;outline-color:#14213d}
+.pass-open:focus-visible{outline-offset:-4px;outline-color:#ffffff}
 .pass .ph-credit{z-index:2}
+.pass.go{background:var(--amber);color:var(--amber-ink)}
+.pass.go .pass-ph{background:#e0a200}
+.pass.go .pass-st{color:var(--amber-2)}
+.pass.go .pass-meta{color:var(--amber-3)}
+.pass.go .pass-go{background:#14213d;color:#ffffff}
+.pass.go .pass-open:focus-visible{outline-color:#14213d}
 
 /* ===== The board: column labels and rows (time | church + kind | walk | status) ===== */
 .bcols,.brow{display:grid;grid-template-columns:56px minmax(0,1fr) 44px 86px;gap:8px}
@@ -241,15 +249,20 @@ a.ph-credit{text-decoration:none}
 .cbtn+.cbtn{border-top:1px solid var(--line)}
 .cbtn:active{background:var(--sunken)}
 .mapcard{position:absolute;left:12px;right:12px;bottom:calc(var(--tabbar-h) + 10px);padding:14px 16px 12px;border-radius:var(--r-card);background:var(--surface);color:var(--ink);box-shadow:var(--lift)}
+/* Showing the pass: the navy panel, amber (.go) only from the visitor's own position, as the pass on Indulások. */
+.mapcard.is-pass{background:var(--board-2);color:#ffffff}
 .mapcard.go{background:var(--amber);color:var(--amber-ink)}
 .mc-main{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 12px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
 .mid{font:800 28px/1 var(--f-body);letter-spacing:-.02em}
 .mc-t{min-width:0;font:600 var(--fs-1)/1.3 var(--f-body);color:var(--ink-2)}
+.mapcard.is-pass .mc-t{color:var(--on-board-3)}
 .mapcard.go .mc-t{color:var(--amber-3)}
 .mc-t strong{display:block;font:800 var(--fs-2)/1.25 var(--f-display);color:inherit;overflow-wrap:anywhere}
+.mapcard.is-pass .mc-t strong{color:#ffffff}
 .mapcard.go .mc-t strong{color:var(--amber-ink)}
 .mc-row{display:flex;align-items:baseline;gap:10px;width:100%;min-height:44px;margin-top:10px;padding:10px 0 0;border:0;border-top:1px solid var(--line);
   background:none;color:var(--ink-2);font:600 var(--fs-1)/1.3 var(--f-body);text-align:left;cursor:pointer}
+.mapcard.is-pass .mc-row{border-top-color:rgb(255 255 255 / .16);color:var(--on-board-3)}
 .mapcard.go .mc-row{border-top-color:rgb(20 33 61 / .18);color:var(--amber-3)}
 .mc-row b{color:inherit;font-weight:800;font-size:var(--fs-2)}
 .mc-row span:not(.chip){min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

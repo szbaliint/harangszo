@@ -17,7 +17,7 @@ const DATA = JSON.parse(readFileSync(new URL("./fixtures/board-churches.json", i
 const NOW = new Date("2026-11-25T17:48:00+01:00");
 const HERE = { latitude: 47.5062, longitude: 19.0392 }; // Batthyány tér
 const JPG = readFileSync(path.join(ROOT, "icons/icon-512.png"));
-const AMBER = "rgb(255, 183, 3)", RED = "rgb(211, 58, 44)";
+const AMBER = "rgb(255, 183, 3)", RED = "rgb(211, 58, 44)", PANEL = "rgb(29, 50, 87)", PANEL_DARK = "rgb(34, 56, 95)", WHITE = "rgb(255, 255, 255)";
 
 let server, browser;
 before(async () => { server = await startServer(); browser = await chromium.launch(); });
@@ -69,7 +69,7 @@ test("the pass: the earliest Mass you can still reach on foot, with its photo, c
     assert.equal(await page.locator("#i-time").textContent(), "18:00");
     assert.equal(await page.locator("#i-name").textContent(), "Árpád-házi Szent Erzsébet-templom");
     assert.equal(await page.locator("#i-meta").textContent(), "szentmise · 140 m · 2 perc gyalog");
-    assert.equal(await page.locator(".pass").evaluate(e => getComputedStyle(e).backgroundColor), AMBER);
+    assert.equal(await page.locator(".pass").evaluate(e => getComputedStyle(e).backgroundColor), AMBER, "from the visitor's own position: amber");
     assert.match(await page.locator("#i-dir").getAttribute("href"), /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=47\.5049,19\.0391$/);
     const img = page.locator(".pass .ph img.ph-img");
     assert.equal(await img.count(), 1);
@@ -131,7 +131,7 @@ test("the board: by start time, the walk, a time twice shown once, red only for 
       if (s.backgroundColor === AMBER) out.push("amber:" + e.className);
       return out;
     }), [RED, AMBER]);
-    assert.deepEqual([...new Set(paint)].sort(), ["amber:chip go", "amber:pass", "red:chip now"]);
+    assert.deepEqual([...new Set(paint)].sort(), ["amber:chip go", "amber:pass go", "red:chip now"]);
     // A row opens its church.
     await page.locator('#i-rows .brow[data-id="403"]').click();
     await page.locator('.detail[data-id="403"]').waitFor();
@@ -145,6 +145,12 @@ test("without the visitor's position: measured from the town, said plainly, and 
     assert.equal(await page.locator("#i-st").textContent(), "Következő");
     assert.equal(await page.locator("#i-name").textContent(), "Mátyás-templom");
     assert.equal(await page.locator("#i-rows .chip.go").count(), 0, "no 'indulj' from a town's default point");
+    // The pass is only the next one here: the board's navy panel with white type, its photo kept; no amber anywhere.
+    assert.deepEqual(await page.evaluate(() => { const c = s => getComputedStyle(document.querySelector(s));
+      return [document.querySelector(".pass").className, c(".pass").backgroundColor, c("#i-time").color, c("#i-name").color, !!document.querySelector(".pass .ph-img")]; }),
+      ["pass", PANEL, WHITE, WHITE, true]);
+    assert.deepEqual(await page.evaluate(AMBER => [...document.querySelectorAll("#col *, #tabs *")].filter(e => e.checkVisibility() && getComputedStyle(e).backgroundColor === AMBER).map(e => e.className), AMBER), [],
+      "nothing amber without the visitor's position");
     assert.ok(await page.locator("#i-rows .chip.now").count() > 0, "'most tart' still shows");
     assert.equal(await page.locator("#i-origin-sel").inputValue(), "Budapest");
     // Another town from the origin row: the board is measured from there.
@@ -266,6 +272,11 @@ test("dark mode: a navy-black board, the same amber and red", async () => {
         passInk: c("#i-time").color, now: c(".chip.now").backgroundColor, go: c(".chip.go").color, filter: c(".ph-img").filter }; });
     assert.deepEqual(r, { body: "rgb(11, 19, 34)", head: "rgb(19, 35, 63)", name: "rgb(233, 238, 247)", pass: AMBER, passInk: "rgb(20, 33, 61)", now: RED, go: "rgb(58, 42, 0)", filter: "none" });
   } finally { await close(); }
+  // Without the visitor's position the dark pass is the night board's panel, white type.
+  const t = await open({ colorScheme: "dark", geo: false });
+  try {
+    assert.deepEqual(await t.page.evaluate(() => [getComputedStyle(document.querySelector(".pass")).backgroundColor, getComputedStyle(document.querySelector("#i-time")).color]), [PANEL_DARK, WHITE]);
+  } finally { await t.close(); }
 });
 
 // Overpass for everything at 400/600/700/800; the search tab and the church page too.
@@ -314,10 +325,13 @@ test("the map's amber pin is the pass's church from the visitor's own position, 
     await page.locator(".leaflet-marker-icon").first().waitFor({ state: "attached", timeout: 15000 });
     await page.waitForTimeout(600);
     assert.equal(await page.locator('[class*="mk-next"]').count(), 0, "from the default Budapest point nothing is amber");
-    assert.ok(await page.locator("#mapcard.go").isVisible(), "the mini pass shows the pass");
+    assert.ok(await page.locator("#mapcard.is-pass").isVisible(), "the mini pass shows the pass");
+    assert.equal(await page.locator("#mapcard").getAttribute("class"), "mapcard is-pass", "on the navy panel, not amber");
+    assert.equal(await page.locator("#mapcard").evaluate(e => getComputedStyle(e).backgroundColor), PANEL);
     await page.locator("#locate-btn").click();
     await page.locator(".mk-next").first().waitFor({ state: "attached", timeout: 15000 });
     assert.match(await page.locator(".mk-next").first().textContent(), /^18:00 Árpád-házi Szent Erzs/);
+    assert.equal(await page.locator("#mapcard").evaluate(e => [e.className, getComputedStyle(e).backgroundColor].join()), "mapcard is-pass go," + AMBER, "now the mini pass is amber");
     assert.equal(await page.locator(".mk-next").first().evaluate(e => getComputedStyle(e).backgroundColor), AMBER);
     assert.equal(await page.locator(".mkclu, .mk-on").first().evaluate(e => getComputedStyle(e).backgroundColor), "rgb(19, 35, 63)", "the other markers are navy");
   } finally { await close(); }
