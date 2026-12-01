@@ -65,8 +65,8 @@ for (const view of Object.keys(VIEWS)) {
       assert.equal(await page.locator("#d-dayline").textContent(), "Hétfő, november 9. · Évközi 32. hét");
       // The pass's labelled fields: time, kind, distance, walk.
       assert.deepEqual(await page.$$eval("#d-next .d-fields > div", ds => ds.map(d => [d.querySelector("small").textContent, d.querySelector("b").textContent])),
-        [["Idő", "08:00"], ["Alkalom", "szentmise"], ["Táv", "1,1 km"], ["Séta", "13 perc"]]);
-      assert.equal(await page.locator("#d-next .d-note").textContent(), "1 óra 30 perc múlva");
+        [["Idő", "08:00"], ["Alkalom", "szentmise"], ["Táv", "1,1\u00a0km"], ["Séta", "13\u00a0perc"]]);
+      assert.equal(await page.locator("#d-next .d-note").textContent(), "1\u00a0óra 30\u00a0perc múlva");
       assert.equal(await page.locator("#d-next .chip").count(), 0, "nothing goes on, nothing to leave for yet: no chip");
       assert.equal(await page.locator(".detail .ph").count(), 0, "no photo for this church: no image at all");
       assert.deepEqual(await page.$$eval(".d-actions .d-act", els => els.map(e => e.textContent.trim())), ["Útvonal", "Mentés", "Megosztás", "Javítás"], "no phone or web: those tiles collapse");

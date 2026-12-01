@@ -193,7 +193,7 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 .pass.go .pass-open:focus-visible{outline-color:#14213d}
 
 /* ===== The board: column labels and rows (time | church + kind | walk | status) ===== */
-.bcols,.brow{display:grid;grid-template-columns:56px minmax(0,1fr) 44px 86px;gap:8px}
+.bcols,.brow{display:grid;grid-template-columns:56px minmax(0,1fr) 36px 86px;gap:8px}
 .bcols{margin:16px 20px 0;padding-bottom:6px;font:700 11px/1.2 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
 .bcols>:last-child{text-align:right}
 .brows{margin:0;padding:0;list-style:none}
@@ -204,6 +204,8 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 .b-t{font:800 18px/1.1 var(--f-body)}
 .b-n{min-width:0}
 .b-name{display:block;font:700 var(--fs-2)/1.25 var(--f-display);overflow-wrap:break-word}
+/* At most two lines of a name in a row (the church page has it whole; the row's label and title keep it). */
+.brow .b-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .nw{white-space:nowrap}
 .b-sub{display:block;margin-top:2px;font:600 var(--fs-1)/1.3 var(--f-body);color:var(--ink-2)}
 .b-w{font:600 14px/1.2 var(--f-body);color:var(--ink-2);white-space:nowrap}

@@ -39,6 +39,9 @@ async function open({ data = DATA, now = NOW, geo = true, colorScheme = "light",
 }
 const rows = page => page.$$eval("#i-rows .brow", bs => bs.map(b => [b.querySelector(".b-t").textContent, b.querySelector(".b-name").textContent,
   b.querySelector(".b-sub").textContent, b.querySelector(".b-w").textContent, b.querySelector(".chip").textContent, b.querySelector(".chip").className.replace("chip ", "")]));
+// Rows whose walk ("7 p", or "2,6 km" beyond half an hour, wider than its 36px column) would touch the status chip.
+const walkClash = page => page.$$eval("#i-rows .brow", bs => bs.filter(b => { const r = document.createRange(); r.selectNodeContents(b.querySelector(".b-w"));
+  const chip = b.querySelector(".chip").getBoundingClientRect(); return chip.width && r.getBoundingClientRect().right > chip.left - 3; }).map(b => b.querySelector(".b-w").textContent));
 const at = (page, hm) => page.clock.setFixedTime(new Date(`2026-11-25T${hm}:00+01:00`)).then(() => page.evaluate(() => render()));
 
 test("header: Indulások, the day · time · place line, the church-year line, Mind / Mise / Gyónás", async () => {
@@ -68,7 +71,7 @@ test("the pass: the earliest Mass you can still reach on foot, with its photo, c
     assert.equal(await page.locator("#i-st").textContent(), "Indulj 17:58");
     assert.equal(await page.locator("#i-time").textContent(), "18:00");
     assert.equal(await page.locator("#i-name").textContent(), "Árpád-házi Szent Erzsébet-templom");
-    assert.equal(await page.locator("#i-meta").textContent(), "szentmise · 140 m · 2 perc gyalog");
+    assert.equal(await page.locator("#i-meta").textContent(), "szentmise · 140\u00a0m · 2\u00a0perc gyalog");
     assert.equal(await page.locator(".pass").evaluate(e => getComputedStyle(e).backgroundColor), AMBER, "from the visitor's own position: amber");
     assert.match(await page.locator("#i-dir").getAttribute("href"), /^https:\/\/www\.google\.com\/maps\/dir\/\?api=1&destination=47\.5049,19\.0391$/);
     const img = page.locator(".pass .ph img.ph-img");
@@ -111,19 +114,25 @@ test("the board: by start time, the walk, a time twice shown once, red only for 
     assert.deepEqual(await page.$$eval("#i-cols span", s => s.map(e => e.textContent)), ["Idő", "Templom", "Séta", "Állapot"]);
     const r = await rows(page);
     assert.deepEqual(r.slice(0, 5), [
-      ["16:30", "Szent Anna-templom", "gyónás 18:15-ig", "1 p", "most tart", "now"],
-      ["17:00", "Országúti Ferences templom", "szentségimádás 19:00-ig", "9 p", "most tart", "now"],
-      ["18:00", "Mátyás-templom", "szentmise", "7 p", "indulj 17:53", "go"],
-      ["18:00", "Krisztinavárosi Havas Boldogasszony-templom", "szentmise", "15 p", "12 perc", "ok"],
-      ["18:30", "Szent Anna-templom", "szentmise", "1 p", "42 perc", "ok"],
+      ["16:30", "Szent Anna-templom", "gyónás 18:15-ig", "1\u00a0p", "most tart", "now"],
+      ["17:00", "Országúti Ferences templom", "szentségimádás 19:00-ig", "9\u00a0p", "most tart", "now"],
+      ["18:00", "Mátyás-templom", "szentmise", "7\u00a0p", "indulj 17:53", "go"],
+      ["18:00", "Krisztinavárosi Havas Boldogasszony-templom", "szentmise", "15\u00a0p", "12\u00a0perc", "ok"],
+      ["18:30", "Szent Anna-templom", "szentmise", "1\u00a0p", "42\u00a0perc", "ok"],
     ]);
     assert.equal(r.filter(x => x[1] === "Mátyás-templom" && x[0] === "18:00").length, 1, "two rules at 18:00 (one in German): one row");
     assert.ok(!r.some(x => x[1] === "Árpád-házi Szent Erzsébet-templom"), "the pass's Mass is not repeated on the board");
     assert.ok(!r.some(x => x[0] === "07:00" || x[0] === "17:00" && x[1] === "Mátyás-templom"), "nothing that is over");
     for (let i = 1; i < r.length; i++) assert.ok(r[i - 1][0] <= r[i][0], `ranked by start time: ${r[i - 1][0]} before ${r[i][0]}`);
     // Beyond half an hour's walk the column says km; an hour or more ahead the status is the time to leave.
-    assert.deepEqual(r.find(x => x[1] === "Sziklatemplom").slice(3), ["28 p", "19:32-kor", "ok"]);
-    assert.deepEqual(r.find(x => x[1] === "Szent István-bazilika" ).slice(3, 5), ["15 p", "18:45-kor"]);
+    assert.deepEqual(r.find(x => x[1] === "Sziklatemplom").slice(3), ["28\u00a0p", "19:32-kor", "ok"]);
+    assert.deepEqual(r.find(x => x[1] === "Szent István-bazilika" ).slice(3, 5), ["15\u00a0p", "18:45-kor"]);
+    // At 390px a long name takes at most two lines (clamped); its title and the row's label keep it whole. The walk
+    // column fits its widest value.
+    const k = await page.locator("#i-rows .brow", { hasText: "Krisztinavárosi" }).first().evaluate(b => { const n = b.querySelector(".b-name"), cs = getComputedStyle(n);
+      return { lines: Math.round(n.getBoundingClientRect().height / parseFloat(cs.lineHeight)), cut: n.scrollHeight > n.clientHeight + 1, title: n.title, label: b.getAttribute("aria-label").split(", ")[1] }; });
+    assert.deepEqual(k, { lines: 2, cut: true, title: "Krisztinavárosi Havas Boldogasszony-templom", label: "Krisztinavárosi Havas Boldogasszony-templom" });
+    assert.deepEqual(await walkClash(page), [], "no walk runs into its status chip");
     // Every element that paints itself red is a "most tart" chip; amber is the pass and the "indulj" chips.
     const paint = await page.evaluate(([RED, AMBER]) => [...document.querySelectorAll("#col *, #tabs *")].filter(e => e.checkVisibility()).flatMap(e => {
       const s = getComputedStyle(e), ps = getComputedStyle(e.parentElement), out = [];
@@ -161,6 +170,16 @@ test("without the visitor's position: measured from the town, said plainly, and 
   } finally { await close(); }
 });
 
+test("beyond half an hour's walk a row says the distance, its number and unit together, clear of the status chip", async () => {
+  const { page, errors, close } = await open({ geo: { latitude: 47.5450, longitude: 19.0392 } }); // about 4.5 km north
+  try {
+    const w = await page.$$eval("#i-rows .b-w", ws => ws.map(w => w.textContent));
+    assert.ok(w.length && w.every(t => /^\d+(,\d)?\u00a0km$/.test(t)), `distances, not walks: ${w.join(" | ")}`);
+    assert.deepEqual(await walkClash(page), []);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test("Mise and Gyónás: the board and the pass follow the segment", async () => {
   const { page, close } = await open();
   try {
@@ -171,7 +190,7 @@ test("Mise and Gyónás: the board and the pass follow the segment", async () =>
     await page.locator('#i-seg [data-nk="conf"]').click();
     assert.ok((await rows(page)).every(r => /^gyónás/.test(r[2])), "only confessions");
     assert.equal(await page.locator("#i-name").textContent(), "Belvárosi Ferences templom", "the confession you can still reach on foot");
-    assert.equal(await page.locator("#i-meta").textContent(), "gyónás 19:30-ig · 2,0 km · 24 perc gyalog");
+    assert.equal(await page.locator("#i-meta").textContent(), "gyónás 19:30-ig · 2,0\u00a0km · 24\u00a0perc gyalog");
   } finally { await close(); }
 });
 
@@ -223,7 +242,7 @@ test("as minutes pass the rows rerank in place (FLIP on the spring) and a change
     // 17:54: Mátyás's leaving time (17:53) has passed: its status changes from amber to grey and the row is marked.
     await at(page, "17:54");
     const m = page.locator('#i-rows li[data-key^="403|"]');
-    assert.equal(await m.locator(".chip").textContent(), "6 perc");
+    assert.equal(await m.locator(".chip").textContent(), "6\u00a0perc");
     assert.equal(await m.getAttribute("class"), "changed");
     assert.equal(await m.evaluate(e => getComputedStyle(e).animationName), "flash");
     // It holds through the next minute's render…
@@ -332,6 +351,7 @@ test("the map's amber pin is the pass's church from the visitor's own position, 
     await page.locator(".mk-next").first().waitFor({ state: "attached", timeout: 15000 });
     assert.match(await page.locator(".mk-next").first().textContent(), /^18:00 Árpád-házi Szent Erzs/);
     assert.equal(await page.locator("#mapcard").evaluate(e => [e.className, getComputedStyle(e).backgroundColor].join()), "mapcard is-pass go," + AMBER, "now the mini pass is amber");
+    assert.equal(await page.locator("#mapcard .mc-main .mc-t > span").textContent(), "Indulj 17:58 · szentmise · 140\u00a0m · 2\u00a0perc gyalog", "a number keeps its unit");
     assert.equal(await page.locator(".mk-next").first().evaluate(e => getComputedStyle(e).backgroundColor), AMBER);
     assert.equal(await page.locator(".mkclu, .mk-on").first().evaluate(e => getComputedStyle(e).backgroundColor), "rgb(19, 35, 63)", "the other markers are navy");
     // The pass's pin is on top, no number circle sits under it, and the visitor's dot is drawn beneath the time pins

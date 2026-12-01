@@ -76,7 +76,10 @@ for (const view of Object.keys(VIEWS)) {
       await shot(page, `indulasok-${view}`);
       await page.click('.tab[data-tab="list"]');
       await page.locator('#s-results .brow[data-id="2"]').waitFor();
-      await check(page, '#s-results .brow[data-id="2"] .b-name', '#s-results .brow[data-id="2"] .b-w, #s-results .brow[data-id="2"] .b-t', "result row");
+      const row = await check(page, '#s-results .brow[data-id="2"] .b-name', '#s-results .brow[data-id="2"] .b-w, #s-results .brow[data-id="2"] .b-t', "result row");
+      // A row shows at most two lines of the name; the church page has it whole, the title keeps it in the row.
+      assert.ok(Math.round(row.h / row.lh) <= 2, `result row: the name is clamped to two lines (${Math.round(row.h / row.lh)})`);
+      assert.equal(await page.locator('#s-results .brow[data-id="2"] .b-name').getAttribute("title"), LONG);
       await shot(page, `list-${view}`);
       await page.click('#s-results .brow[data-id="2"]');
       await page.waitForSelector('.detail[data-id="2"]');

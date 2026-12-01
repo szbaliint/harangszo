@@ -253,11 +253,13 @@ function nextOf(di) {
 
 /* ---------- Words, numbers, the church year ---------- */
 const MONTHS = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
-const kmText = d => d < 1 ? Math.round(d * 1000 / 10) * 10 + " m" : (d < 10 ? d.toFixed(1).replace(".", ",") : Math.round(d)) + " km";
+// A number and its unit never part at a line break: "140 m", "1,3 km", "7 p", "2 perc" (a no-break space).
+const NB = "\u00a0";
+const kmText = d => d < 1 ? Math.round(d * 1000 / 10) * 10 + NB + "m" : (d < 10 ? d.toFixed(1).replace(".", ",") : Math.round(d)) + NB + "km";
 // Walking at 5 km/h, only where walking makes sense (about half an hour at most); otherwise null.
 const WALK_KMH = 5, WALK_MAX = 30;
 const walkMin = d => { const m = Math.max(1, Math.round(d / WALK_KMH * 60)); return m <= WALK_MAX ? m : null; };
-const distText = d => kmText(d) + (walkMin(d) ? `, ${walkMin(d)} perc gyalog` : "");
+const distText = d => kmText(d) + (walkMin(d) ? `, ${walkMin(d)}${NB}perc gyalog` : "");
 const KIND_WORD = { mass: "mise", rorate: "rorate", conf: "gyónás", ador: "szentségimádás", prayer: "ájtatosság", ev: "esemény" };
 const nowMin = () => { const n = now(); return n.getHours() * 60 + n.getMinutes(); };
 const daysBetween = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
@@ -296,7 +298,7 @@ function litLine(d) {
   return [litWeek(d), today || (sun ? "vasárnap: " + sun : "")].filter(Boolean).join(" · ");
 }
 const dayLine = d => `${DAYN[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}. · ${litWeek(d)}`;
-const inLong = d => d < 60 ? `${d} perc múlva` : `${Math.floor(d / 60)} óra${d % 60 ? ` ${d % 60} perc` : ""} múlva`;
+const inLong = d => d < 60 ? `${d}${NB}perc múlva` : `${Math.floor(d / 60)}${NB}óra${d % 60 ? ` ${d % 60}${NB}perc` : ""} múlva`;
 function kindName(c, i) {
   if (i.k === "mass") return c.rite === "gk" ? "Szent Liturgia" : i.g.includes("vigil") ? "Előesti szentmise" : "Szentmise";
   if (i.k === "rorate") return "Rorate szentmise";
@@ -367,9 +369,9 @@ function statusOf(x, m) {
   if (x.running) return { cls: "now", text: "most tart" };
   const until = x.start - m, lv = mine() ? x.leave : null;
   if (lv != null && lv >= m && lv - m <= LEAVE_SOON) return { cls: "go", text: lv - m <= 1 ? "indulj most" : "indulj " + hhmm(lv) };
-  if (until < 60) return { cls: "ok", text: until <= 0 ? "most" : until + " perc" };
+  if (until < 60) return { cls: "ok", text: until <= 0 ? "most" : until + NB + "perc" };
   if (lv != null && lv >= m) return { cls: "ok", text: hhmm(lv) + "-kor", label: "indulás " + hhmm(lv) + "-kor" };
-  return { cls: "ok", text: Math.floor(until / 60) + " óra" + (until % 60 ? " " + until % 60 + " p" : "") };
+  return { cls: "ok", text: Math.floor(until / 60) + NB + "óra" + (until % 60 ? " " + until % 60 + NB + "p" : "") };
 }
 // The pass's own status line.
 function passStatus(x, m) {
@@ -415,7 +417,7 @@ function fillPhotos(root) {
 }
 // A list row (Keresés, Mentett, Térkép on desktop): time | church, what · where | distance.
 const listRow = (id, t, name, sub, dist, cur) => `<li><button class="brow l3" type="button" data-id="${id}"${cur ? ' aria-current="true"' : ""}>`
-  + `<b class="b-t">${esc(t)}</b><span class="b-n"><span class="b-name">${esc(name)}</span>${sub ? `<small class="b-sub">${esc(sub)}</small>` : ""}</span>`
+  + `<b class="b-t">${esc(t)}</b><span class="b-n"><span class="b-name" title="${esc(name)}">${esc(name)}</span>${sub ? `<small class="b-sub">${esc(sub)}</small>` : ""}</span>`
   + `<span class="b-w">${esc(dist)}</span></button></li>`;
 const timeWord = (c, i) => i.k === "prayer" ? i.what : i.k === "mass" && c.rite === "gk" ? "liturgia" : KIND_WORD[i.k];
 // In a list: the next time of the selected day (a time the filters ask for first), else why there is none.
@@ -534,15 +536,16 @@ function boardLi(key) {
 }
 const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 function fillLi(li, x, m) {
-  const b = li.firstChild, st = statusOf(x, m), sub = kindShort(x.c, x.i), w = x.walk != null ? x.walk + " p" : kmText(x.dist);
+  const b = li.firstChild, st = statusOf(x, m), sub = kindShort(x.c, x.i), w = x.walk != null ? x.walk + NB + "p" : kmText(x.dist);
   b.dataset.id = x.c.id;
-  setText(b.children[0], showT(x.i.t)); setText(b.children[1].children[0], x.c.name);
+  // The name shows at most two lines (the church page has it in full); its title and the row's label keep it whole.
+  const nameEl = b.children[1].children[0]; setText(b.children[0], showT(x.i.t)); setText(nameEl, x.c.name); if (nameEl.title !== x.c.name) nameEl.title = x.c.name;
   // "gyónás 18:15-ig": the closing time never breaks at its hyphen.
   const subEl = b.children[1].children[1], subHTML = esc(sub).replace(/ (\d\d:\d\d-ig)$/, ' <span class="nw">$1</span>');
   if (subEl.innerHTML !== subHTML) subEl.innerHTML = subHTML;
   setText(b.children[2], w);
   const chip = b.children[3]; setText(chip, st.text); chip.className = "chip " + st.cls;
-  b.setAttribute("aria-label", [showT(x.i.t), x.c.name, sub, x.walk != null ? x.walk + " perc séta" : kmText(x.dist), st.label || st.text].join(", "));
+  b.setAttribute("aria-label", [showT(x.i.t), x.c.name, sub, x.walk != null ? x.walk + NB + "perc séta" : kmText(x.dist), st.label || st.text].join(", "));
   // A changed status flashes once; it stays marked until the visitor next taps or types.
   const prev = lastStatus.get(x.key);
   if (prev && prev !== st.cls) changed.add(x.key);
@@ -584,7 +587,7 @@ function indSkeleton() {
 const headLine = d => `${DAYN[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}. · ${hhmm(d.getHours() * 60 + d.getMinutes())} · ${mine() ? "a helyzeted" : S.origin}`;
 function passHTML(x, m) {
   const c = x.c, notes = [x.i.g.includes("vigil") ? "vasárnapra érvényes" : "", x.i.n, ...x.i.g.filter(t => t !== "vigil").map(C.tagLabel)].filter(Boolean).join(" · ");
-  const meta = [kindShort(c, x.i), kmText(x.dist), x.walk != null ? x.walk + " perc gyalog" : ""].filter(Boolean).join(" · ");
+  const meta = [kindShort(c, x.i), kmText(x.dist), x.walk != null ? x.walk + NB + "perc gyalog" : ""].filter(Boolean).join(" · ");
   // Amber only from the visitor's own position; from a town's default point the navy panel.
   return `<article class="pass${mine() ? " go" : ""}" data-id="${c.id}">${hasPhoto(c) ? photoHTML(c, "pass-ph") : ""}<div class="pass-body">
     <p class="pass-st" id="i-st">${esc(passStatus(x, m))}</p><p class="pass-t" id="i-time">${esc(showT(x.i.t))}</p>
@@ -614,7 +617,7 @@ function renderMost() {
   $("#i-cols").hidden = !rows.length;
   syncRows(ul, rows, m, !fresh);
   const what = S.nk === "mass" ? "szentmise" : S.nk === "conf" ? "gyóntatás" : "szentmise vagy gyóntatás";
-  empty.innerHTML = !any ? emptyHTML("A közelben nincs ismert templom", `${NEAR_KM} km-en belül nincs templom a listánkban. Válassz másik kiindulópontot lent, vagy keress települést.`)
+  empty.innerHTML = !any ? emptyHTML("A közelben nincs ismert templom", `${NEAR_KM}${NB}km-en belül nincs templom a listánkban. Válassz másik kiindulópontot lent, vagy keress települést.`)
     : !pass ? emptyHTML("Ma már nincs több indulás", `A közelben ma már nincs ismert ${what}. A templomok heti rendjét a Keresésben találod, ott holnapot is választhatsz.`)
     : !rows.length ? emptyHTML("Utána ma már nincs más", `Ennél később ma nincs ismert ${what} a közelben.`, false) : "";
 }
@@ -733,7 +736,7 @@ function renderMapCard() {
   const after = dep.rows.find(r => r.c.id !== x.c.id), st = x.i ? statusOf(x, m) : null;
   // The pass (navy; amber from the visitor's own position) says its own status first in words; a tapped church gets
   // the board's status chip.
-  const meta = [isPass ? passStatus(x, m) : "", x.i ? kindShort(x.c, x.i) : "ma már nincs", kmText(x.dist), x.walk != null ? x.walk + " perc gyalog" : ""].filter(Boolean).join(" · ");
+  const meta = [isPass ? passStatus(x, m) : "", x.i ? kindShort(x.c, x.i) : "ma már nincs", kmText(x.dist), x.walk != null ? x.walk + NB + "perc gyalog" : ""].filter(Boolean).join(" · ");
   el.innerHTML = `<button class="mc-main" type="button" data-id="${x.c.id}"><b class="mid">${x.i ? esc(showT(x.i.t)) : "–"}</b><span class="mc-t"><strong>${esc(x.c.name)}</strong>`
     + `<span>${esc(meta)}</span></span>${st && !isPass ? `<span class="chip ${st.cls}">${esc(st.text)}</span>` : ""}</button>`
     + (after ? `<button class="mc-row" type="button" data-id="${after.c.id}"><b>${esc(showT(after.i.t))}</b><span>${esc(after.c.name)} · ${esc(kindShort(after.c, after.i))}</span>`
@@ -908,7 +911,7 @@ function nextHTML(c, di) {
   const up = di.items.filter(i => i.t && !i.away && (!isToday() || mins(i.end || i.t) >= m));
   const i = up.find(x => x.k === "mass" || x.k === "rorate") || up[0];
   const field = (label, value, cls = "") => `<div><small>${label}</small><b${cls ? ` class="${cls}"` : ""}>${esc(value)}</b></div>`;
-  const where = field("Táv", kmText(dist)) + field("Séta", walk != null ? walk + " perc" : "–");
+  const where = field("Táv", kmText(dist)) + field("Séta", walk != null ? walk + NB + "perc" : "–");
   if (!i) {
     const why = noSchedule(c) ? `<div class="ui-empty d-empty"><p>Ehhez a templomhoz még nincs feltöltött időpont. Ha tudod a miserendet, küldd be a Javítás gombbal.</p></div>`
       : `<p class="d-nomore">${isToday() ? "Ma már nincs több alkalom" : "Nincs alkalom ezen a napon"}</p>`;
