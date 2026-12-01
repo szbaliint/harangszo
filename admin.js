@@ -1058,7 +1058,7 @@ async function renderStats() {
       <section class="st-box"><h2>Használat</h2>
         <h3>Eszköz</h3>${split("device", { phone: "Telefon", tablet: "Táblagép", desktop: "Számítógép" })}
         <h3>Nézet</h3>${split("tab", { most: "Most", map: "Térkép", saved: "Mentett", list: "Lista, keresés" })}
-        <h3>Szűrők</h3>${split("filter", { mass: "Mise", conf: "Gyóntatás", ador: "Szentségimádás", open: "Most nyitva", ev: "Esemény a héten", rorate: "Rorate", tag: "A mise jellege", day: "Másik nap", origin: "Másik hely", preset: "Gyors keresés" })}
+        <h3>Szűrők</h3>${split("filter", { mass: "Mise", conf: "Gyóntatás", ador: "Szentségimádás", open: "Most nyitva", ev: "Esemény a héten", rorate: "Rorate", tag: "A mise jellege", day: "Másik nap", origin: "Másik hely", from: "Kezdés", preset: "Gyors keresés" })}
         <p class="st-note">Saját helyzet használata: ${nf(t["locate:"])} · beküldött javítás: ${nf(r.suggestions?.received)} (döntésre vár: ${nf(r.suggestions?.pending)}) · betöltési hiba: ${nf((+t["error:data"] || 0) + (+t["error:map"] || 0))}</p></section>
       <section class="st-box"><h2>Plébániák</h2>
         <h3>Legutóbbi mentések</h3>${r.parish_saves.length ? `<div class="st-rows">${r.parish_saves.slice(0, 10).map(x => `<button type="button" class="st-row" data-open="${x.id}"><span class="nm">${church(x)}</span><span class="st-acts">${esc(x.who || "")} · ${esc(shortWhen(x.at))}</span></button>`).join("")}</div>` : `<p class="st-note">Még egy plébánia sem mentett.</p>`}

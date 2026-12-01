@@ -1,7 +1,7 @@
--- 018: track() also counts the map's new filters: the Szentségimádás segment ('ador', Indulások and Keresés) and a
--- ready-made search opened from Gyors keresések or a shared #k= link ('preset'). Any other day picked with the date
--- field counts as 'day', as the day select always did. Everything else is as in 014.
--- Needs 011, 012 and 014 first. Safe to run twice. Until it runs, track() simply drops the two new keys.
+-- 018: track() also counts the map's new filters: the Szentségimádás segment ('ador', Indulások and Keresés), Keresés'
+-- "Kezdés" (times from a given hour on, 'from') and a ready-made search opened from Gyors keresések or a shared #k= link
+-- ('preset'). Any other day picked with the date field counts as 'day', as the day select always did. Everything else
+-- is as in 014. Needs 011, 012 and 014 first. Safe to run twice. Until it runs, track() simply drops the new keys.
 
 create or replace function public.track(p jsonb) returns void
 language plpgsql security definer set search_path = public as $$
@@ -24,7 +24,7 @@ begin
     elsif e = 'device' then continue when k not in ('phone', 'tablet', 'desktop');
     elsif e = 'mode'   then continue when k not in ('app', 'browser');
     elsif e = 'tab'    then continue when k not in ('most', 'map', 'list', 'saved');
-    elsif e = 'filter' then continue when k not in ('mass', 'conf', 'ador', 'open', 'ev', 'rorate', 'tag', 'day', 'origin', 'preset');
+    elsif e = 'filter' then continue when k not in ('mass', 'conf', 'ador', 'open', 'ev', 'rorate', 'tag', 'day', 'origin', 'from', 'preset');
     elsif e = 'error'  then continue when k not in ('data', 'map');
     elsif e in ('view', 'dir', 'call', 'web', 'save', 'share', 'suggest') then
       continue when k !~ '^[0-9]{1,9}$';

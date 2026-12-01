@@ -60,9 +60,9 @@ if (before) {
 
 const db = await fresh(read("supabase/schema.sql"));
 await ok("schema.sql again, then 014 twice on top", async () => { await db.exec(read("supabase/schema.sql")); await db.exec(MIGRATION); await db.exec(MIGRATION); });
-await ok("018 twice on top: it brings back today's filter keys plus 'ador' and 'preset'", async () => { await db.exec(M018); await db.exec(M018);
+await ok("018 twice on top: it brings back today's filter keys plus 'ador', 'from' and 'preset'", async () => { await db.exec(M018); await db.exec(M018);
   const def = (await db.query(`select pg_get_functiondef('public.track(jsonb)'::regprocedure) as d`)).rows[0].d;
-  assert.match(def, /'mass', 'conf', 'ador', 'open', 'ev', 'rorate', 'tag', 'day', 'origin', 'preset'/); });
+  assert.match(def, /'mass', 'conf', 'ador', 'open', 'ev', 'rorate', 'tag', 'day', 'origin', 'from', 'preset'/); });
 
 console.log("track()");
 const counts = async () => Object.fromEntries((await db.query(`select event || ':' || key as k, n from public.analytics_daily`)).rows.map(r => [r.k, Number(r.n)]));
@@ -70,7 +70,7 @@ await ok("anon counts the four tabs and every filter of the map; unknown keys ar
   await db.exec(`insert into public.churches (id, name, city, lat, lon, published) values (1043, 'Szent Anna', 'Eger', 47.9, 20.37, true)`);
   const events = [
     ...["most", "map", "saved", "list", "most"].map(k => ({ e: "tab", k })),
-    ...["mass", "conf", "ador", "open", "ev", "rorate", "tag", "day", "origin", "preset"].map(k => ({ e: "filter", k })),
+    ...["mass", "conf", "ador", "open", "ev", "rorate", "tag", "day", "origin", "from", "preset"].map(k => ({ e: "filter", k })),
     { e: "view", k: "1043" }, { e: "dir", k: "1043" }, { e: "locate" },
     { e: "tab", k: "home" }, { e: "tab", k: "" }, { e: "filter", k: "most" }, { e: "nonsense", k: "x" }];
   await db.exec(`set role anon`);
@@ -78,7 +78,7 @@ await ok("anon counts the four tabs and every filter of the map; unknown keys ar
   await db.exec(`reset role`);
   const c = await counts();
   assert.deepEqual(["most", "map", "saved", "list"].map(k => c["tab:" + k]), [2, 1, 1, 1]);
-  for (const k of ["mass", "conf", "ador", "open", "ev", "rorate", "tag", "day", "origin", "preset"]) assert.equal(c["filter:" + k], 1, k);
+  for (const k of ["mass", "conf", "ador", "open", "ev", "rorate", "tag", "day", "origin", "from", "preset"]) assert.equal(c["filter:" + k], 1, k);
   assert.deepEqual([c["view:1043"], c["dir:1043"], c["locate:"]], [1, 1, 1]);
   for (const k of ["tab:home", "tab:", "filter:most", "nonsense:x"]) assert.equal(c[k], undefined, k);
 });

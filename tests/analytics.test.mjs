@@ -105,10 +105,10 @@ test("every tab and filter key the map sends is one track() accepts (schema.sql)
   // Indulások is "most" and Keresés "list": the keys track() has known since migration 014, so no database change.
   assert.deepEqual(tabs, ["most", "map", "list", "saved"]);
   for (const k of tabs) assert.ok(allowed("tab").includes(k), `tab:${k}`);
-  // 018 added the Szentségimádás segment ("ador") and the ready-made searches ("preset").
-  for (const k of ["mass", "conf", "ador", "open", "ev", "rorate", "tag", "day", "origin", "preset"]) assert.ok(allowed("filter").includes(k), `filter:${k}`);
+  // 018 added the Szentségimádás segment ("ador"), Kezdés ("from") and the ready-made searches ("preset").
+  for (const k of ["mass", "conf", "ador", "open", "ev", "rorate", "tag", "day", "origin", "from", "preset"]) assert.ok(allowed("filter").includes(k), `filter:${k}`);
   for (const k of [...app.matchAll(/Track\.ev\("filter", "(\w+)"\)/g)].map(m => m[1])) assert.ok(allowed("filter").includes(k), `app.js sends filter:${k}`);
-  assert.match(readFileSync(new URL("../supabase/migrations/018_track_ador_preset.sql", import.meta.url), "utf8"), /'ador', 'open', 'ev', 'rorate', 'tag', 'day', 'origin', 'preset'/);
+  assert.match(readFileSync(new URL("../supabase/migrations/018_track_ador_preset.sql", import.meta.url), "utf8"), /'ador', 'open', 'ev', 'rorate', 'tag', 'day', 'origin', 'from', 'preset'/);
   assert.match(app, /Track\.ev\("tab", tab\)/);
   const mig = readFileSync(new URL("../supabase/migrations/014_track_most.sql", import.meta.url), "utf8");
   assert.match(mig, /k not in \('most', 'map', 'list', 'saved'\)/);

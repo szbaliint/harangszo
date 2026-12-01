@@ -98,13 +98,13 @@ function setChurches(list) {
     s.away = at.name; (at[key] ||= []).push({ ...s, pid: null, pl: "", away: null, guestOf: c.name, guestId: c.id });
   }
   for (const c of list) { c.key = fold(c.name + " " + c.city + " " + c.addr); c.score = c.imp + (c.svc.some(s => !s.feast) ? 25 : 0); }
-  // Kinds of Mass worth filtering by: the ones at least a few churches have (languages first).
+  // Kinds of Mass worth filtering by: the ones at least a few churches have, and every language (languages first).
   const n = new Map();
   for (const c of list) for (const t of new Set(c.svc.filter(s => s.k === "mass" || s.k === "rorate").flatMap(tagsOf))) n.set(t, (n.get(t) || 0) + 1);
-  TAG_OPTIONS = [...n].filter(([t, k]) => k >= 2 && !["irregular", "word", "confession", "organ", "choir"].includes(t))
+  TAG_OPTIONS = [...n].filter(([t, k]) => (k >= 2 || t.startsWith("lang:")) && !["irregular", "word", "confession", "organ", "choir"].includes(t))
     .sort((a, b) => a[0].startsWith("lang:") - b[0].startsWith("lang:") || b[1] - a[1]).map(([t]) => t);
   if (S.f.tag && !TAG_OPTIONS.includes(S.f.tag)) S.f.tag = "";
-  dayCache.clear(); distCache.origin = null; depCache.key = "";
+  dayCache.clear(); distCache.origin = null; depCache.key = ""; LANGS_IN_DATA = null;
 }
 let TAG_OPTIONS = [];
 const readCache = () => { try { return localStorage.getItem(CACHE_KEY); } catch (e) { return null; } };
@@ -191,8 +191,12 @@ function hoursText(c, dow) {
 /* ---------- State ---------- */
 // tab: "most" (Indulások, home), "map" (Térkép), "list" (Keresés), "saved" (Mentett). sel: the open church page.
 // pick: the church tapped on the phone map (shown in its mini pass). nk: Indulások' segment ("" Mind, "mass", "conf", "ador").
-const S = { q: "", dayOffset: 0, origin: "Budapest", f: { open: false, mass: false, conf: false, ador: false, ev: false, rorate: false, tag: "" }, nk: "",
-  sel: null, pick: null, loading: true, error: "", tab: "most", moreOpen: false, weekOpen: false, wk: null };
+// f.from: only times starting at or after this minute of the day (0 = any).
+const NO_FILTERS = () => ({ open: false, mass: false, conf: false, ador: false, ev: false, rorate: false, tag: "", from: 0 });
+const S = { q: "", dayOffset: 0, origin: "Budapest", f: NO_FILTERS(), nk: "",
+  sel: null, pick: null, loading: true, error: "", tab: "most", moreOpen: false, weekOpen: false, wk: null,
+  // sub: "presets" = Gyors keresések (inside Keresés); preset: the ready-made search Keresés shows now ({key, title, note}).
+  sub: null, preset: null };
 try { const saved = JSON.parse(localStorage.getItem("harangszo") || "{}"); if (saved.origin && ORIGINS[saved.origin]) S.origin = saved.origin; } catch (e) { }
 const now = () => new Date();
 const selDate = () => { const d = now(); d.setDate(d.getDate() + S.dayOffset); return d; };
@@ -230,6 +234,7 @@ function filtered() {
     if (S.f.rorate && !di.hasRorate) continue;
     if (S.f.tag && !di.items.some(i => (i.k === "mass" || i.k === "rorate") && i.g.includes(S.f.tag))) continue;
     if (S.f.ev && !c.ev.some(e => e.date >= today && e.date < wkEnd)) continue;
+    if (S.f.from && !di.items.some(i => i.t && !i.away && i.k !== "ev" && kindWanted(i) && mins(i.t) >= S.f.from)) continue;
     let os = null;
     if (S.f.open) { os = openState(c, n); if (!(os.known && os.open)) continue; }
     out.push({ c, di, dist: distOf(c), os });
@@ -465,10 +470,14 @@ const listRow = (id, t, name, sub, dist, cur) => `<li><button class="brow l3" ty
   + `<span class="b-w">${esc(dist)}</span></button></li>`;
 const timeWord = (c, i) => i.k === "prayer" ? i.what : i.k === "mass" && c.rite === "gk" ? "liturgia" : KIND_WORD[i.k];
 // In a list: the next time of the selected day (a time the filters ask for first), else why there is none.
+// The kinds Keresés' filters ask for (none asked: any time).
+function kindWanted(i) {
+  const isMass = i.k === "mass" || i.k === "rorate";
+  if (!(S.f.conf || S.f.ador || S.f.rorate || S.f.tag || S.f.mass)) return true;
+  return (S.f.conf && i.k === "conf") || (S.f.ador && i.k === "ador") || (S.f.rorate && i.k === "rorate") || (S.f.tag ? isMass && i.g.includes(S.f.tag) : S.f.mass && isMass);
+}
 function rowNext(r) {
-  const isMass = i => i.k === "mass" || i.k === "rorate", any = S.f.conf || S.f.ador || S.f.rorate || S.f.tag || S.f.mass;
-  const wanted = i => (S.f.conf && i.k === "conf") || (S.f.ador && i.k === "ador") || (S.f.rorate && i.k === "rorate") || (S.f.tag ? isMass(i) && i.g.includes(S.f.tag) : S.f.mass && isMass(i));
-  const i = upcoming(r.di.items).find(i => i.t && !i.away && i.k !== "ev" && (!any || wanted(i)));
+  const i = upcoming(r.di.items).find(i => i.t && !i.away && i.k !== "ev" && kindWanted(i) && (!S.f.from || mins(i.t) >= S.f.from));
   if (i) return { t: showT(i.t), word: timeWord(r.c, i) };
   return { t: "–", word: !hasSchedule(r.c) && !r.di.feastMode ? "még nincs időpont" : isToday() ? "ma már nincs" : "nincs alkalom" };
 }
@@ -523,7 +532,8 @@ function withTransition(update, kind = "tab") {
 col.addEventListener("animationend", e => { if (e.target === col) col.classList.remove("c-open", "c-back", "c-tab"); });
 const focusSearch = () => $("#q")?.focus({ preventScroll: true });
 function openTab(tab) {
-  if (tab === S.tab && !S.sel) { col.scrollTo({ top: 0, behavior: motionOk() ? "smooth" : "auto" }); if (tab === "list") focusSearch(); return; }
+  if (tab === S.tab && !S.sel && !S.sub) { col.scrollTo({ top: 0, behavior: motionOk() ? "smooth" : "auto" }); if (tab === "list") focusSearch(); return; }
+  if (S.sub) { S.sub = null; dropHash(); }
   S.tab = tab; S.sel = null; S.pick = null; S.weekOpen = false;
   Track.ev("tab", tab); // Indulások counts as "most", Keresés as "list" (track() knows them); opening on Indulások does not count
   withTransition(() => { render(); if (tab === "list") focusSearch(); }, "tab");
@@ -551,7 +561,7 @@ function select(id, { week = false } = {}) {
 function back() { S.sel = null; S.weekOpen = false; withTransition(render, "back"); }
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape" || $("#suggest").open || $("#install").open) return; // the sheets close themselves
-  if (S.sel) back();
+  if (S.sel) back(); else if (S.sub) closePresets();
 });
 $("#map-search").addEventListener("click", () => openTab("list"));
 const saveOrigin = () => { try { localStorage.setItem("harangszo", JSON.stringify({ origin: S.origin })); } catch (_) { } };
@@ -680,7 +690,7 @@ panel.addEventListener("click", e => {
   const op = e.target.closest("[data-open]"); if (op) return select(+op.dataset.open);
   if (e.target.closest("a#i-dir")) { Track.once("dir", +e.target.closest(".pass").dataset.id); return; }
   const kd = e.target.closest("button[data-kind]");
-  if (kd) { const k = kd.dataset.kind; S.f.mass = k === "mass"; S.f.conf = k === "conf"; S.f.ador = k === "ador"; if (k) Track.ev("filter", k); return render(); }
+  if (kd) { const k = kd.dataset.kind; S.f.mass = k === "mass"; S.f.conf = k === "conf"; S.f.ador = k === "ador"; if (k) Track.ev("filter", k); clearPreset(); return render(); }
   const row = e.target.closest(".brow[data-id]"); if (row) select(+row.dataset.id);
 });
 panel.addEventListener("change", e => {
@@ -690,7 +700,9 @@ panel.addEventListener("change", e => {
   else if (t.id === "day") { setDayOffset(+t.value); Track.ev("filter", "day"); }
   else if (t.id === "date") { const off = offsetOf(t.value); if (off == null) return render(); setDayOffset(off); Track.ev("filter", "day"); }
   else if (t.id === "tagf") { S.f.tag = t.value; if (t.value) Track.ev("filter", "tag"); }
+  else if (t.id === "fromf") { S.f.from = +t.value || 0; if (S.f.from) Track.ev("filter", "from"); }
   else return;
+  clearPreset();
   render();
 });
 panel.addEventListener("toggle", e => { if (e.target.id === "s-more") S.moreOpen = e.target.open; }, true);
@@ -709,7 +721,9 @@ const dateField = (id, label) => `<input type="date" id="${id}" min="${ymd(now()
 // The day select: today and the next 7 days, and the picked day when it lies further.
 const dayOptions = () => [...Array(8).keys(), ...(S.dayOffset > 7 ? [S.dayOffset] : [])]
   .map(i => `<option value="${i}" ${i === S.dayOffset ? "selected" : ""}>${dayLabel(i)}</option>`).join("");
-const filterCount = () => (S.f.open ? 1 : 0) + (S.f.ev ? 1 : 0) + (S.f.rorate ? 1 : 0) + (S.f.tag ? 1 : 0) + (S.origin !== "Budapest" ? 1 : 0);
+// "Kezdés": only times from this hour on (the evening and Saturday-evening ready-made searches use it).
+const FROM_OPTS = [[0, "Bármikor"], [720, "12 órától"], [960, "16 órától"], [1020, "17 órától"], [1080, "18 órától"], [1320, "22 órától"]];
+const filterCount = () => (S.f.from ? 1 : 0) + (S.f.open ? 1 : 0) + (S.f.ev ? 1 : 0) + (S.f.rorate ? 1 : 0) + (S.f.tag ? 1 : 0) + (S.origin !== "Budapest" ? 1 : 0);
 function filtersHTML() {
   const ctx = dayContext(selDate()), kind = S.f.conf ? "conf" : S.f.mass ? "mass" : S.f.ador ? "ador" : "", n = filterCount();
   const tagLabel = t => esc(C.tagLabel(t)[0].toUpperCase() + C.tagLabel(t).slice(1));
@@ -722,8 +736,10 @@ function filtersHTML() {
     <div class="s-opts">
       <label class="s-opt"><span>Távolság innen</span><select id="origin">${originOptions()}</select></label>
       ${TAG_OPTIONS.length ? `<label class="s-opt"><span>A mise jellege</span><select id="tagf"><option value="">Bármilyen mise</option>${TAG_OPTIONS.map(t => `<option value="${esc(t)}" ${S.f.tag === t ? "selected" : ""}>${tagLabel(t)}</option>`).join("")}</select></label>` : ""}
+      <label class="s-opt"><span>Kezdés</span><select id="fromf">${FROM_OPTS.map(([m, l]) => `<option value="${m}" ${S.f.from === m ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       ${isToday() ? tog("open", "Most nyitva") : ""}${tog("ev", "Esemény a héten")}${ctx.advent ? tog("rorate", "Rorate") : ""}
-    </div></details>`;
+    </div></details>
+    <a class="s-quick" href="#gyors" data-route="gyors"><span>Gyors keresések<small>vasárnap, este, gyónás, ünnepek, idegen nyelven</small></span></a>`;
 }
 // The church list: nearest first, as many as LIST_LIMIT, with a summary line.
 function listHTML(rows, title) {
@@ -731,7 +747,8 @@ function listHTML(rows, title) {
   const ctx = dayContext(selDate()), shown = rows.slice(0, LIST_LIMIT), more = rows.length - shown.length;
   const feastNames = ctx.feasts.map(k => C.FEAST_BY_KEY[k].name).join(", ");
   let nConf = 0; for (const r of rows) if (r.di.hasConf) nConf++;
-  return `<div class="lhead"><h2 class="l-h">${title || (S.q.trim() ? "Találatok" : "A közelben")}</h2>`
+  return `<div class="lhead"><h2 class="l-h">${esc(title || S.preset?.title || (S.q.trim() ? "Találatok" : "A közelben"))}</h2>`
+    + (S.preset?.note ? `<p class="feastline s-pnote">${esc(S.preset.note)}</p>` : "")
     + `<p class="summary">${rows.length.toLocaleString("hu-HU")} templom · ${nConf} helyen gyóntatnak ${isToday() ? "ma" : "aznap"} · ${ctx.summer ? "nyári" : "téli"} időszámítás · távolság: ${esc(mine() ? "a helyzeted" : S.origin)}</p>`
     + `${feastNames ? `<p class="feastline">Ünnep: ${esc(feastNames)}. Ahol a templom megadta, az ünnepi miserend látszik.</p>` : ""}</div>`
     + (shown.length ? LIST_COLS : "")
@@ -761,11 +778,116 @@ function trackSearch() {
 }
 panel.addEventListener("input", e => {
   if (e.target.id !== "q") return;
-  S.q = e.target.value; clearTimeout(searchTimer);
+  S.q = e.target.value; clearTimeout(searchTimer); clearPreset();
   clearTimeout(searchTrackTimer); searchTrackTimer = setTimeout(trackSearch, 2000);
   searchTimer = setTimeout(render, 150);
 });
 panel.addEventListener("keydown", e => { if (e.target.id === "q" && e.key === "Enter") e.target.blur(); });
+
+/* ---------- Gyors keresések: ready-made searches with shareable links (#k=…), and the page that lists them (#gyors) ---------- */
+// Each one opens Keresés with its day, kind and filters set. Feasts resolve to their next date (calendar.js); Rorate
+// only in Advent (outside it: Advent's first weekday, and the note says when Advent starts); a language to the nearest
+// day in a week that has such a Mass.
+const DAYW_LC = DAYN.map(d => d.toLowerCase());
+// "ma", "holnap", "vasárnap, dec. 6.", "vasárnap, 2027. márc. 28."
+function whenText(off) {
+  if (off === 0) return "ma"; if (off === 1) return "holnap";
+  const d = dayAt(off); return `${DAYW_LC[d.getDay()]}, ${d.getFullYear() !== now().getFullYear() ? d.getFullYear() + ". " : ""}${shortDate(d)}`;
+}
+const offTo = date => Math.max(0, daysBetween(now(), date));
+const nextDow = dow => (dow - now().getDay() + 7) % 7;
+const feastOff = key => { const d = C.nextFeastDate(key, now()); return d ? offTo(d) : 0; };
+const hourText = m => m ? ` ${Math.floor(m / 60)} órától` : "";
+function rorateDay() {
+  const t = now();
+  if (C.inAdvent(t)) return { day: nowMin() < 480 || !C.inAdvent(C.addDays(t, 1)) ? 0 : 1, note: "" };
+  const start = C.adventStart(t.getFullYear()) > t ? C.adventStart(t.getFullYear()) : C.adventStart(t.getFullYear() + 1), first = C.addDays(start, 1);
+  return { day: offTo(first), note: `A rorate adventi hajnali mise. Advent első napja: ${start.getFullYear()}. ${MONTHS[start.getMonth()]} ${start.getDate()}., itt az első adventi hétköznap látszik.` };
+}
+const PRESETS = [
+  { key: "vasarnap", title: "Vasárnapi szentmise", get: () => ({ day: nextDow(0), kind: "mass" }) },
+  { key: "szombat-este", title: "Szombat esti (előesti) szentmise", get: () => ({ day: nextDow(6), kind: "mass", from: 960 }) },
+  { key: "este", title: "Esti szentmise", get: () => ({ day: 0, kind: "mass", from: 1020 }) },
+  { key: "gyonas", title: "Gyónás", get: () => ({ day: 0, kind: "conf" }) },
+  { key: "szentsegimadas", title: "Szentségimádás", get: () => ({ day: 0, kind: "ador" }) },
+  { key: "rorate", title: "Rorate, adventi hajnali mise", get: () => ({ ...rorateDay(), kind: "", rorate: true }) },
+  { key: "ejfeli", title: "Éjféli mise szenteste", get: () => ({ day: feastOff("dec24"), kind: "mass", from: 1320 }) },
+  { key: "karacsony", title: "Karácsony napja", get: () => ({ day: feastOff("dec25"), kind: "mass" }) },
+  { key: "husvet", title: "Húsvétvasárnap", get: () => ({ day: feastOff("easter"), kind: "mass" }) },
+];
+// The languages Masses are said in (lang: tags, Hungarian left out), with how many churches have them, most first.
+let LANGS_IN_DATA = null;
+function langsInData() {
+  if (LANGS_IN_DATA) return LANGS_IN_DATA;
+  const n = new Map();
+  for (const c of CHURCHES) for (const t of new Set(c.svc.filter(s => s.k === "mass" || s.k === "rorate").flatMap(tagsOf))) if (t.startsWith("lang:") && t !== "lang:hu") n.set(t, (n.get(t) || 0) + 1);
+  return LANGS_IN_DATA = [...n].sort((a, b) => b[1] - a[1] || C.tagLabel(a[0]).localeCompare(C.tagLabel(b[0]), "hu")).map(([tag, count]) => ({ tag, count }));
+}
+const langTitle = tag => { const l = C.tagLabel(tag); return l[0].toUpperCase() + l.slice(1) + " szentmise"; };
+// A language: the nearest day within a week on which some church has such a Mass.
+function langPreset(code) {
+  const tag = "lang:" + code;
+  if (!/^[a-z]{2,3}$/.test(code)) return null;
+  const has = CHURCHES.filter(c => c.svc.some(s => (s.k === "mass" || s.k === "rorate") && tagsOf(s).includes(tag)));
+  let day = null;
+  for (let off = 0; off < 8 && day == null; off++) {
+    const ctx = dayContext(dayAt(off));
+    if (has.some(c => dayInfoCached(c, ctx).items.some(i => (i.k === "mass" || i.k === "rorate") && i.g.includes(tag) && (off > 0 || mins(i.end || i.t) >= nowMin())))) day = off;
+  }
+  const note = !has.length ? "Ilyen nyelvű misét még nem ismerünk." : day == null ? "A következő héten nem ismerünk ilyen nyelvű misét." : day > 0 ? `A legközelebbi nap, amikor van: ${whenText(day).replace(/[^.]$/, "$&.")}` : "";
+  return { key: "nyelv:" + code, title: langTitle(tag), get: () => ({ day: day ?? 0, kind: "mass", tag, note }) };
+}
+const presetOf = key => PRESETS.find(p => p.key === key) || (/^nyelv:/.test(key) ? langPreset(key.slice(6)) : null);
+function presetSub(p) {
+  const r = p.get();
+  if (p.key === "rorate" && r.note) { const a = C.addDays(dayAt(r.day), -1); return `csak adventben: ${a.getFullYear() !== now().getFullYear() ? a.getFullYear() + ". " : ""}${shortDate(a)} – dec. 24.`; }
+  return whenText(r.day) + (r.from ? "," + hourText(r.from) : "");
+}
+// Open Keresés with a ready-made search: every other filter and the search word are cleared.
+function applyPreset(key) {
+  const p = presetOf(key); if (!p) return false;
+  const r = p.get();
+  S.q = ""; S.f = { ...NO_FILTERS(), mass: r.kind === "mass", conf: r.kind === "conf", ador: r.kind === "ador", tag: r.tag || "", from: r.from || 0 };
+  setDayOffset(Math.min(r.day, DATE_MAX)); S.f.rorate = !!r.rorate && C.inAdvent(selDate());
+  S.preset = { key: p.key, title: p.title, note: r.note || "" };
+  S.tab = "list"; S.sel = null; S.sub = null; S.pick = null; S.moreOpen = false;
+  Track.ev("filter", "preset");
+  return true;
+}
+// A change to the filters by hand: Keresés no longer shows the ready-made search, and its link leaves the address.
+const dropHash = () => { if (/^#(k=|gyors$)/.test(location.hash)) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { } };
+function clearPreset() { if (!S.preset) return; S.preset = null; dropHash(); }
+function presetsHTML() {
+  const row = (href, key, name, sub) => `<li><a class="q-row" href="${href}" data-route="${esc(key)}"><span class="q-name">${esc(name)}</span><small class="q-sub">${esc(sub)}</small></a></li>`;
+  const langs = S.loading || S.error ? [] : langsInData();
+  return `<div class="presets"><header class="bhead"><div class="bh-row"><button class="bbtn" id="q-back" type="button">${ICONS.back}Keresés</button></div>
+      <h1 class="q-title">Gyors keresések</h1><p class="bh-line">Kész keresések egy koppintásra. Mindegyiknek saját linkje van, el is küldheted.</p></header>
+    <ul class="q-list" aria-label="Gyors keresések">${PRESETS.map(p => row("#k=" + p.key, "k=" + p.key, p.title, presetSub(p))).join("")}</ul>
+    ${langs.length ? `<h2 class="q-h" id="q-langs">Szentmise idegen nyelven</h2><ul class="q-list" aria-labelledby="q-langs">${langs.map(l =>
+      row("#k=nyelv:" + l.tag.slice(5), "k=nyelv:" + l.tag.slice(5), langTitle(l.tag), `${l.count}${NB}templom`)).join("")}</ul>` : ""}
+    <p class="q-foot">A keresések a templomok rendes heti miserendjét és ünnepi rendjét nézik. Fontos alkalom előtt kérdezd meg a plébániát.</p></div>`;
+}
+function renderPresets() { panel.dataset.v = "presets"; panel.innerHTML = presetsHTML(); }
+function closePresets() { S.sub = null; dropHash(); withTransition(render, "back"); }
+// Routes: "#gyors" (the list) and "#k=<key>" (a ready-made search); "#t=<id>" (a church) is handled by openDeepLink.
+function route(hash, { animate = true } = {}) {
+  let h = ""; try { h = decodeURIComponent(String(hash || "").replace(/^#/, "")); } catch (e) { return false; }
+  if (h === "gyors") { S.tab = "list"; S.sel = null; S.pick = null; S.sub = "presets"; }
+  else if (h.startsWith("k=")) { if (!applyPreset(h.slice(2))) return false; }
+  else return false;
+  if (animate) withTransition(render, "tab"); else render();
+  return true;
+}
+// Links to a route inside the app (Gyors keresések in Keresés and the footer, the list's rows): the address changes,
+// so it can be shared, but no history entry is added (the app's own Vissza leads back).
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[data-route]"); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  try { history.replaceState(null, "", "#" + a.dataset.route); } catch (err) { }
+  route("#" + a.dataset.route);
+});
+window.addEventListener("hashchange", () => route(location.hash));
+panel.addEventListener("click", e => { if (e.target.closest("#q-back")) closePresets(); });
 
 /* ---------- Mentett, and the list beside the map (desktop Térkép) ---------- */
 function renderSaved() {
@@ -1510,9 +1632,9 @@ function updateMarkers() {
 let lastKey = null; const scrollMem = {};
 function render() {
   setView();
-  const key = S.sel ? "c" + S.sel : S.tab, top = col.scrollTop;
+  const key = S.sel ? "c" + S.sel : S.sub || S.tab, top = col.scrollTop;
   const rows = S.loading || S.error ? [] : filtered();
-  if (S.sel) renderDetail(); else if (S.tab === "saved") renderSaved(); else if (S.tab === "list") renderSearch(rows); else if (S.tab === "map") renderMapList(rows); else renderMost();
+  if (S.sel) renderDetail(); else if (S.sub === "presets") renderPresets(); else if (S.tab === "saved") renderSaved(); else if (S.tab === "list") renderSearch(rows); else if (S.tab === "map") renderMapList(rows); else renderMost();
   renderMapCard();
   $("#map-search-text").textContent = S.q.trim() || "Templom vagy település";
   drawMarkers(rows);
@@ -1552,7 +1674,12 @@ function boot() {
 }
 // A link like ./#t=123 (e.g. from the parish page) opens that church once the data is there.
 let deepLink = +((location.hash.match(/t=(\d+)/) || [])[1] || 0);
-const openDeepLink = () => { if (deepLink && BY_ID.has(deepLink)) { const id = deepLink; deepLink = 0; select(id); } };
+const openDeepLink = () => {
+  if (deepLink && BY_ID.has(deepLink)) { const id = deepLink; deepLink = 0; select(id); }
+  // #gyors and #k=… once the churches are there (a language search needs them to find its day).
+  if (routeLink && !S.loading && CHURCHES.length) { const h = routeLink; routeLink = ""; route(h, { animate: false }); }
+};
+let routeLink = /^#(gyors$|k=)/.test(location.hash) ? location.hash : "";
 render(); boot(); openDeepLink();
 // Every minute the board moves on: rows that passed leave, the rest rerank (FLIP), changed statuses flash.
 setInterval(() => { if (LIVE && readDay !== ymd(now())) fetchReadings(); if (!S.loading && !typing()) render(); }, 60000);
