@@ -589,7 +589,8 @@ function passHTML(x, m) {
   const c = x.c, notes = [x.i.g.includes("vigil") ? "vasárnapra érvényes" : "", x.i.n, ...x.i.g.filter(t => t !== "vigil").map(C.tagLabel)].filter(Boolean).join(" · ");
   const meta = [kindShort(c, x.i), kmText(x.dist), x.walk != null ? x.walk + NB + "perc gyalog" : ""].filter(Boolean).join(" · ");
   // Amber only from the visitor's own position; from a town's default point the navy panel.
-  return `<article class="pass${mine() ? " go" : ""}" data-id="${c.id}">${hasPhoto(c) ? photoHTML(c, "pass-ph") : ""}<div class="pass-body">
+  // With a photo, the tear line (as on the church page's pass) parts it from the body.
+  return `<article class="pass${mine() ? " go" : ""}" data-id="${c.id}">${hasPhoto(c) ? photoHTML(c, "pass-ph") + '<div class="perf" aria-hidden="true"></div>' : ""}<div class="pass-body">
     <p class="pass-st" id="i-st">${esc(passStatus(x, m))}</p><p class="pass-t" id="i-time">${esc(showT(x.i.t))}</p>
     <a class="pass-go" id="i-dir" href="${dirOf(c)}" target="_blank" rel="noopener noreferrer">Útvonal</a>
     <h2 class="pass-name" id="i-name">${esc(c.name)}</h2><p class="pass-meta" id="i-meta">${esc(meta)}</p>${notes ? `<p class="pass-meta" id="i-note">${esc(notes)}</p>` : ""}</div>

@@ -185,7 +185,12 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 .pass-open{position:absolute;z-index:1;inset:0;width:100%;padding:0;border:0;background:none;cursor:pointer}
 .pass-open:focus-visible{outline-offset:-4px;outline-color:#ffffff}
 .pass .ph-credit{z-index:2}
+/* The tear line between the photo and the body: its notches bite the photo's corners and its credit (the credit's
+   text keeps clear of them), dashes in the pass's own ink. */
+.pass .perf{z-index:3;border-top-color:rgb(255 255 255 / .3);pointer-events:none}
+.pass .ph:has(+.perf) .ph-credit{padding-right:20px}
 .pass.go{background:var(--amber);color:var(--amber-ink)}
+.pass.go .perf{border-top-color:rgb(20 33 61 / .3)}
 .pass.go .pass-ph{background:#e0a200}
 .pass.go .pass-st{color:var(--amber-2)}
 .pass.go .pass-meta{color:var(--amber-3)}
@@ -322,6 +327,8 @@ button.s-field span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-spa
 .perf::before,.perf::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--bg)}
 .perf::before{left:-29px}
 .perf::after{right:-29px}
+/* On the church page the pass is white on a white page: a hairline rings each notch so it still reads as cut out. */
+.d-pass .perf::before,.d-pass .perf::after{box-shadow:inset 0 0 0 1px var(--line)}
 .d-fields{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;padding:14px 6px 12px}
 .d-fields.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .d-fields>div{min-width:0;padding:0 12px}

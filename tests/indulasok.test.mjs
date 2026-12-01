@@ -84,6 +84,8 @@ test("the pass: the earliest Mass you can still reach on foot, with its photo, c
     assert.equal(await credit.getAttribute("target"), "_blank");
     assert.match(await credit.getAttribute("rel"), /noopener/);
     assert.ok(await credit.isVisible(), "the credit shows over the photo");
+    // A tear line with its notches parts the photo from the body, as on the church page's pass.
+    assert.deepEqual(await page.$$eval(".pass > *", es => es.map(e => e.className)), ["ph pass-ph", "perf", "pass-body", "pass-open"]);
     // The whole pass opens the church page.
     await page.locator(".pass-open").click();
     await page.locator('.detail[data-id="402"] .ph img').waitFor();
@@ -103,6 +105,7 @@ test("a parish photo without a file page has a plain credit; without a photo the
   try {
     assert.equal(await t.page.locator("#panel img").count(), 0);
     assert.equal(await t.page.locator("#panel .ph").count(), 0);
+    assert.equal(await t.page.locator(".pass .perf").count(), 0, "no tear line without a photo");
     assert.equal(await t.page.locator("#i-name").textContent(), "Árpád-házi Szent Erzsébet-templom");
     assert.deepEqual(t.errors, []);
   } finally { await t.close(); }
