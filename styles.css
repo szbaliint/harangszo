@@ -143,7 +143,7 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
    English, that text waits hidden, so it never flashes Hungarian first. */
 .langsw{display:flex;align-items:center;gap:7px;margin:0;font:600 var(--fs-1)/1.2 var(--f-body);color:var(--ink-3)}
 .langsw a{position:relative;color:var(--ink-2);font-weight:600}
-.langsw a::before{content:"";position:absolute;inset:-14px -8px}
+.langsw a::before{content:"";position:absolute;inset:-15px -8px}
 .langsw a[aria-current="true"]{color:var(--ink);font-weight:700;text-decoration:none;cursor:default}
 .langsw-top{display:none}
 .lg-head .langsw,.langsw-top{color:var(--on-board-2);font-size:14px}
