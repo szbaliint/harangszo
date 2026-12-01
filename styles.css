@@ -330,7 +330,11 @@ button.s-field span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-spa
 .s-more{border-bottom:1px solid var(--line)}
 .s-opts{display:grid}
 .s-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-top:1px solid var(--line);font:600 var(--fs-2)/1.3 var(--f-body);cursor:pointer}
-.s-opt select,.s-day select{max-width:62%;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--ink);font:700 var(--fs-2)/1 var(--f-body)}
+.s-opt select,.s-day select,.s-day input,.d-other input{max-width:62%;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--ink);font:700 var(--fs-2)/1 var(--f-body)}
+/* Any day up to a year ahead: a native date field beside the day select (Keresés) and under the 7-day strip (church page). */
+.s-day input,.d-other input{min-width:0;padding:0 10px}
+/* The day select and the date field share one width, so their edges line up. */
+.s-day>select,.s-day>input{flex:0 0 auto;width:min(62%,210px)}
 .s-results{padding-top:6px}
 
 /* ===== Church page: the pass as header, actions, 7 days, the day's times, the week ===== */
@@ -384,6 +388,7 @@ button.s-field span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-spa
 .d-days b{font:800 var(--fs-3)/1.1 var(--f-body);color:var(--ink)}
 .d-days button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
 .d-days button[aria-pressed="true"] b{color:var(--on-primary)}
+.d-other{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 16px 0;padding-left:4px;font:700 var(--fs-1)/1.3 var(--f-body);color:var(--ink-2)}
 .d-daybox{margin:0 20px}
 .d-dayline{margin:14px 0 0;font:700 var(--fs-1)/1.4 var(--f-body);color:var(--ink)}
 .d-feast{margin:4px 0 0;font:700 var(--fs-1)/1.4 var(--f-body);color:var(--ink-2)}

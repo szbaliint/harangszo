@@ -687,6 +687,7 @@ panel.addEventListener("change", e => {
   if (t.id === "i-origin-sel" || t.id === "origin") return setOrigin(t.value);
   if (t.dataset.f) { S.f[t.dataset.f] = t.checked; if (t.checked) Track.ev("filter", t.dataset.f); }
   else if (t.id === "day") { setDayOffset(+t.value); Track.ev("filter", "day"); }
+  else if (t.id === "date") { const off = offsetOf(t.value); if (off == null) return render(); setDayOffset(off); Track.ev("filter", "day"); }
   else if (t.id === "tagf") { S.f.tag = t.value; if (t.value) Track.ev("filter", "tag"); }
   else return;
   render();
@@ -695,15 +696,27 @@ panel.addEventListener("toggle", e => { if (e.target.id === "s-more") S.moreOpen
 
 /* ---------- Keresés: field, day, filters, results ---------- */
 function dayLabel(off) { const d = new Date(); d.setDate(d.getDate() + off); return off === 0 ? "Ma" : off === 1 ? "Holnap" : DAYN[d.getDay()] + ", " + shortDate(d); }
+// Any day from today up to a year ahead (Christmas, Easter…): the date field's value as a day offset, null when out of range.
+const DATE_MAX = 366;
+function offsetOf(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); if (!m) return null;
+  const off = daysBetween(now(), new Date(+m[1], +m[2] - 1, +m[3]));
+  return off >= 0 && off <= DATE_MAX ? off : null;
+}
+// A native date field (today at the earliest), showing the selected day.
+const dateField = (id, label) => `<input type="date" id="${id}" min="${ymd(now())}" max="${ymd(C.addDays(now(), DATE_MAX))}" value="${ymd(selDate())}" aria-label="${label}">`;
+// The day select: today and the next 7 days, and the picked day when it lies further.
+const dayOptions = () => [...Array(8).keys(), ...(S.dayOffset > 7 ? [S.dayOffset] : [])]
+  .map(i => `<option value="${i}" ${i === S.dayOffset ? "selected" : ""}>${dayLabel(i)}</option>`).join("");
 const filterCount = () => (S.f.open ? 1 : 0) + (S.f.ev ? 1 : 0) + (S.f.rorate ? 1 : 0) + (S.f.tag ? 1 : 0) + (S.origin !== "Budapest" ? 1 : 0);
 function filtersHTML() {
   const ctx = dayContext(selDate()), kind = S.f.conf ? "conf" : S.f.mass ? "mass" : S.f.ador ? "ador" : "", n = filterCount();
-  const opts = [...Array(8).keys()].map(i => `<option value="${i}" ${i === S.dayOffset ? "selected" : ""}>${dayLabel(i)}</option>`).join("");
   const tagLabel = t => esc(C.tagLabel(t)[0].toUpperCase() + C.tagLabel(t).slice(1));
   const tog = (k, label) => `<label class="s-opt"><span>${label}</span><input class="ui-toggle" type="checkbox" data-f="${k}"${S.f[k] ? " checked" : ""}></label>`;
   return `<div class="ui-seg seg4 s-kind" role="group" aria-label="Alkalom">${SEG
     .map(([k, l]) => `<button type="button" data-kind="${k}" aria-pressed="${kind === k}">${l}</button>`).join("")}</div>
-    <label class="s-day"><span>Nap</span><select id="day">${opts}</select></label>
+    <label class="s-day"><span>Nap</span><select id="day">${dayOptions()}</select></label>
+    <label class="s-day"><span>Dátum</span>${dateField("date", "Dátum: bármelyik nap egy éven belül")}</label>
     <details class="ui-fold s-more" id="s-more"${S.moreOpen ? " open" : ""}><summary>További szűrők${n ? `<span class="count">${n}</span>` : ""}</summary>
     <div class="s-opts">
       <label class="s-opt"><span>Távolság innen</span><select id="origin">${originOptions()}</select></label>
@@ -731,7 +744,10 @@ function renderSearch(rows) {
       + `<input id="q" type="search" placeholder="Templom vagy település" autocomplete="off" enterkeyhint="search" value="${esc(S.q)}"><span class="sr">Templom vagy település keresése</span></label></header>`
       + `<div class="s-filters" id="s-filters"></div><div class="s-results" id="s-results" aria-live="polite"></div></div>`;
   }
-  $("#s-filters").innerHTML = filtersHTML();
+  // While the date field has focus (the picker open, or typing a date on a computer) it stays as it is; the day select
+  // follows it. Everything else of the filters is drawn again.
+  if (document.activeElement?.id === "date" && $("#day")) $("#day").innerHTML = dayOptions();
+  else $("#s-filters").innerHTML = filtersHTML();
   $("#s-results").innerHTML = listHTML(rows);
 }
 let searchTimer, searchTrackTimer;
@@ -1021,7 +1037,7 @@ function renderDetail() {
       <div class="perf" aria-hidden="true"></div>${nextHTML(c, di)}</article>
     ${c.approx ? `<p class="d-approx">A templom helye a térképen hozzávetőleges (a település közepe). Útvonaltervezés előtt ellenőrizd a címet.</p>` : ""}
     <div class="d-actions"><a class="d-go d-act" href="${dir}" target="_blank" rel="noopener noreferrer">${ICONS.route}Útvonal</a><div class="d-tiles">${tiles}</div></div>
-    ${showDays ? `<div class="d-days" role="group" aria-label="Nap">${days}</div>${dayBoxHTML(c, di)}` : ""}
+    ${showDays ? `<div class="d-days" role="group" aria-label="Nap">${days}</div><label class="d-other"><span>Másik nap…</span>${dateField("d-date", "Másik nap")}</label>${dayBoxHTML(c, di)}` : ""}
     ${folds ? `<div class="d-folds">${folds}</div>` : ""}
     ${honestHTML(c)}
   </div>`;
@@ -1031,18 +1047,21 @@ function renderDetail() {
   panel.querySelectorAll("a.d-act").forEach(a => a.addEventListener("click", () => Track.once(a.href.startsWith("tel:") ? "call" : a.href === dir ? "dir" : "web", c.id)));
   $("#share").addEventListener("click", () => shareChurch(c));
   $("#go-suggest").addEventListener("click", () => openSuggest(c));
-  panel.querySelector(".d-days")?.addEventListener("click", e => {
-    const b = e.target.closest("button[data-off]"); if (!b) return;
+  // A day from the strip, or any day from "Másik nap…" (the strip then has none pressed beyond its week).
+  const showDay = off => {
     const was = S.dayOffset;
-    setDayOffset(+b.dataset.off);
-    panel.querySelectorAll(".d-days button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    setDayOffset(off);
+    panel.querySelectorAll(".d-days button").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.off === off)));
+    const dd = $("#d-date"); if (dd && document.activeElement !== dd) dd.value = ymd(selDate());
     const d2 = dayInfoCached(c, dayContext(selDate()));
     $("#d-next").outerHTML = nextHTML(c, d2);
     $("#d-daybox").outerHTML = dayBoxHTML(c, d2);
     // The day's times come in from the side the tapped day lies on (the strip's highlight itself moves at once).
     if (S.dayOffset !== was) arrive($("#d-daybox"), `translateX(${S.dayOffset > was ? 12 : -12}px)`, 200);
     drawMarkers(filtered());
-  });
+  };
+  panel.querySelector(".d-days")?.addEventListener("click", e => { const b = e.target.closest("button[data-off]"); if (b) showDay(+b.dataset.off); });
+  $("#d-date")?.addEventListener("change", e => { const off = offsetOf(e.target.value); if (off == null) e.target.value = ymd(selDate()); else showDay(off); });
   for (const id of openFolds) document.getElementById(id)?.setAttribute("open", "");
 }
 
