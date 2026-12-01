@@ -145,6 +145,10 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 .bh-line{margin:6px 0 0;font:600 14px/1.35 var(--f-body);color:var(--on-board-2)}
 .bh-lit{margin:2px 0 0;font:600 var(--fs-1)/1.35 var(--f-body);color:var(--on-board-2)}
 .bh-line b{font-weight:700;color:var(--on-board)}
+/* Today's Gospel (the readings table) under the church-year line: a link out to igenaptar, its tap area 29px tall. */
+.bh-read a,.d-gospel a{display:inline-flex;align-items:center;gap:5px;padding:6px 0;margin:-6px 0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.bh-read a{color:var(--on-board);text-decoration-color:rgb(255 255 255 / .45)}
+.bh-read svg,.d-gospel svg{flex:none;width:13px;height:13px}
 /* A button on the board: panel navy, white text; drawn 36px, taps 44px */
 .bbtn{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 11px;border:0;border-radius:18px;background:var(--board-2);
   color:var(--on-board);font:700 14px/1 var(--f-body);cursor:pointer;touch-action:manipulation;transition:transform .25s var(--spring),background-color .2s}
@@ -380,6 +384,8 @@ button.s-field span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-spa
 .d-daybox{margin:0 20px}
 .d-dayline{margin:14px 0 0;font:700 var(--fs-1)/1.4 var(--f-body);color:var(--ink)}
 .d-feast{margin:4px 0 0;font:700 var(--fs-1)/1.4 var(--f-body);color:var(--ink-2)}
+.d-gospel{margin:4px 0 0;font:600 var(--fs-1)/1.4 var(--f-body);color:var(--ink-2)}
+.d-gospel a{color:var(--ink)}
 .d-list{margin:4px 0 0;padding:0;list-style:none}
 .d-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:52px;padding:11px 0;border-bottom:1px solid var(--line);font-size:var(--fs-2);line-height:1.3}
 .d-t{font:800 var(--fs-3)/1.1 var(--f-body)}

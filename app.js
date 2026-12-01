@@ -291,14 +291,53 @@ function sundayName(sun) {
   return null;
 }
 // The header's church-year line: "Évközi 34. hét · vasárnap: Advent 1. vasárnapja" (a feast of today instead, if any).
-function litLine(d) {
-  if (d.getDay() === 0) return sundayName(d) || litWeek(d);
-  const today = C.feastsOn(d).filter(k => !C.isGroup(k)).map(k => C.FEAST_BY_KEY[k].name)[0];
+// `name`: the day's own name from the readings table ("Szent András apostol – Ü"), preferred where there is one.
+function litLine(d, name = "") {
+  if (d.getDay() === 0) return name || sundayName(d) || litWeek(d);
+  const today = name || C.feastsOn(d).filter(k => !C.isGroup(k)).map(k => C.FEAST_BY_KEY[k].name)[0];
   const sun = sundayName(C.addDays(d, 7 - d.getDay()));
   return [litWeek(d), today || (sun ? "vasárnap: " + sun : "")].filter(Boolean).join(" · ");
 }
 const dayLine = d => `${DAYN[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}. · ${litWeek(d)}`;
 const inLong = d => d < 60 ? `${d}${NB}perc múlva` : `${Math.floor(d / 60)}${NB}óra${d % 60 ? ` ${d % 60}${NB}perc` : ""} múlva`;
+
+/* ---------- The day's readings (daily_readings, migration 017): today's Gospel as a link to igenaptar ---------- */
+// Only the references, the day's name and the link come from our own database; igenaptar.katolikus.hu is reached only
+// when the visitor follows the link. Today and the next 7 days are kept on the device for offline use. None in demo mode.
+const READ_KEY = "harangszo.readings.v1", READINGS = new Map();
+let readDay = ""; // the day the readings were last asked for (an app left open past midnight asks again)
+const READ_HOST = /^https:\/\/igenaptar\.katolikus\.hu\/[^\s"'<>`]*$/;
+function setReadings(rows) {
+  READINGS.clear();
+  for (const r of Array.isArray(rows) ? rows : []) {
+    if (!r || typeof r.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(r.day)) continue;
+    const gospel = typeof r.gospel === "string" ? r.gospel.trim().slice(0, 60) : "", name = typeof r.day_name === "string" ? r.day_name.trim().slice(0, 200) : "";
+    READINGS.set(r.day, { name, gospel, url: READ_HOST.test(httpsUrl(r.url)) ? r.url : "" });
+  }
+}
+if (LIVE) try { setReadings(JSON.parse(localStorage.getItem(READ_KEY) || "null")?.rows); } catch (e) { }
+async function fetchReadings() {
+  const from = ymd(now()), to = ymd(C.addDays(now(), 7)); readDay = from;
+  try {
+    const res = await fetch(`${SB_URL}/rest/v1/daily_readings?select=day,day_name,gospel,url&day=gte.${from}&day=lte.${to}&order=day.asc`, { headers: SB_HEADERS });
+    if (!res.ok) return; // not there yet (migration 017) or a server error: the line simply does not show
+    const rows = await res.json(); if (!Array.isArray(rows)) return;
+    try { localStorage.setItem(READ_KEY, JSON.stringify({ rows })); } catch (e) { }
+    const before = JSON.stringify([...READINGS]); setReadings(rows);
+    if (JSON.stringify([...READINGS]) !== before && !typing()) render();
+  } catch (e) { } // offline: the saved days stay
+}
+// The table's name for a plain weekday ("1. adventi hét kedd", "Adventi köznapok - december 24.") says no more than the
+// church-year line already does; a feast's or a saint's ("Szent András apostol – Ü") does.
+const ownDayName = n => !n || /(^|\s)(hét|hete)\s+(hétfő|kedd|szerda|csütörtök|péntek|szombat)$/i.test(n) || /köznap/i.test(n)
+  || /^(karácsonyi|húsvéti|nagyböjti|adventi|évközi) idő\b/i.test(n) ? "" : n;
+const readingOn = d => READINGS.get(ymd(d)) || null;
+// "Mai evangélium: Mt 8,5-11" (today) or "Evangélium: Mt 8,5-11", a link to the day's page where there is one.
+function gospelHTML(r, label) {
+  if (!r || !r.gospel) return "";
+  const text = `${label}: ${esc(r.gospel)}`;
+  return r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${text}${ICONS.ext}<span class="sr"> (új lapon, igenaptar.katolikus.hu)</span></a>` : text;
+}
 function kindName(c, i) {
   if (i.k === "mass") return c.rite === "gk" ? "Szent Liturgia" : i.g.includes("vigil") ? "Előesti szentmise" : "Szentmise";
   if (i.k === "rorate") return "Rorate szentmise";
@@ -392,6 +431,7 @@ const ICONS = {
   route: svgI('<path d="M12 3 4 20l8-4 8 4z"/>', 18),
   locate: svgI('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>', 18),
   search: svgI('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', 20),
+  ext: svgI('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 14),
 };
 const saveLabel = on => on ? "Eltávolítás a mentettek közül" : "Mentés a mentettek közé";
 function setSaveBtn(b, on) { b.setAttribute("aria-pressed", String(on)); b.title = saveLabel(on); }
@@ -575,7 +615,7 @@ const SEG = [["", "Mind"], ["mass", "Mise"], ["conf", "Gyónás"]];
 function indSkeleton() {
   return `<div class="ind">
     <header class="bhead"><div class="bh-row"><h1>Indulások</h1><button class="bbtn" id="i-locate" type="button" hidden>${ICONS.locate}Saját helyzetem</button></div>
-      <p class="bh-line" id="i-line"></p><p class="bh-lit" id="i-lit"></p>
+      <p class="bh-line" id="i-line"></p><p class="bh-lit" id="i-lit"></p><p class="bh-lit bh-read" id="i-read" hidden></p>
       <div class="ui-seg" id="i-seg" role="group" aria-label="Alkalom">${SEG.map(([k, l]) => `<button type="button" data-nk="${k}" aria-pressed="false">${l}</button>`).join("")}</div></header>
     <div id="i-pass"></div>
     <div class="bcols" id="i-cols" aria-hidden="true"><span>Idő</span><span>Templom</span><span>Séta</span><span>Állapot</span></div>
@@ -600,8 +640,11 @@ const emptyHTML = (h, p, act = true) => `<div class="board-empty"><h2>${esc(h)}<
 function renderMost() {
   const fresh = panel.dataset.v !== "most";
   if (fresh) { panel.dataset.v = "most"; panel.innerHTML = indSkeleton(); }
-  const t = now(), m = nowMin();
-  setText($("#i-line"), headLine(t)); setText($("#i-lit"), litLine(t));
+  const t = now(), m = nowMin(), rd = readingOn(t);
+  setText($("#i-line"), headLine(t)); setText($("#i-lit"), litLine(t, ownDayName(rd?.name)));
+  // Today's Gospel under the church-year line, only when the readings table has it.
+  const read = $("#i-read"), rsig = rd ? rd.gospel + "|" + rd.url : "";
+  if (read.dataset.sig !== rsig) { read.dataset.sig = rsig; read.innerHTML = gospelHTML(rd, "Mai evangélium"); read.hidden = !read.innerHTML; }
   $("#i-locate").hidden = mine() || !navigator.geolocation;
   panel.querySelectorAll("#i-seg [data-nk]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.nk === S.nk)));
   $("#i-origin").innerHTML = `<label for="i-origin-sel">Kiindulópont</label><select id="i-origin-sel">${originOptions()}</select>`;
@@ -936,7 +979,8 @@ function dayBoxHTML(c, di) {
     return `<li class="d-row${past ? " past" : ""}"><span class="d-t">${esc(showT(i.t)) || "–"}</span><span class="d-k">${esc(main)}${sub ? `<small>${esc(sub)}</small>` : ""}${tagsHTML(i.g)}</span>`
       + `${running ? `<span class="chip now">most tart</span>` : ""}</li>`;
   }).join("") || `<li class="d-row d-none">Nincs meghirdetett alkalom ezen a napon.</li>`;
-  return `<div class="d-daybox" id="d-daybox"><p class="d-dayline" id="d-dayline">${esc(dayLine(selDate()))}</p>${feast}<ul class="d-list" id="d-day" aria-label="${esc(dayLabel(S.dayOffset))}">${rows}</ul></div>`;
+  const gospel = gospelHTML(readingOn(selDate()), isToday() ? "Mai evangélium" : "Evangélium");
+  return `<div class="d-daybox" id="d-daybox"><p class="d-dayline" id="d-dayline">${esc(dayLine(selDate()))}</p>${gospel ? `<p class="d-gospel" id="d-gospel">${gospel}</p>` : ""}${feast}<ul class="d-list" id="d-day" aria-label="${esc(dayLabel(S.dayOffset))}">${rows}</ul></div>`;
 }
 const foldHTML = (id, title, body, count) => body
   ? `<details class="ui-fold" id="${id}"><summary>${title}${count ? `<span class="count">${count}</span>` : ""}</summary><div class="d-fold">${body}</div></details>` : "";
@@ -1403,6 +1447,7 @@ $("#notice").innerHTML = LIVE
 const typing = () => document.activeElement?.matches("input,textarea,select");
 function boot() {
   if (!LIVE) { setChurches(SAMPLE_CHURCHES.map(fromSample)); S.loading = false; render(); return; }
+  fetchReadings();
   const cached = readCache();
   if (cached) { try { setChurches(JSON.parse(cached).map(fromDb)); S.loading = false; } catch (e) { } }
   render();
@@ -1427,4 +1472,4 @@ let deepLink = +((location.hash.match(/t=(\d+)/) || [])[1] || 0);
 const openDeepLink = () => { if (deepLink && BY_ID.has(deepLink)) { const id = deepLink; deepLink = 0; select(id); } };
 render(); boot(); openDeepLink();
 // Every minute the board moves on: rows that passed leave, the rest rerank (FLIP), changed statuses flash.
-setInterval(() => { if (!S.loading && !typing()) render(); }, 60000);
+setInterval(() => { if (LIVE && readDay !== ymd(now())) fetchReadings(); if (!S.loading && !typing()) render(); }, 60000);
