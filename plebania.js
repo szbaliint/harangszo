@@ -307,6 +307,46 @@ function marks() {
   if (P.dirty && !Object.values(s).some(Boolean)) setDirty(false);
 }
 
+/* ---------- Times: a 24-hour text field ---------- */
+// Never <input type=time>: in an English-language browser it shows AM/PM. Digits on a phone's keyboard, "ÓÓ:PP".
+const TIME_ATTRS = `type="text" inputmode="numeric" pattern="([01]\\d|2[0-3]):[0-5]\\d" maxlength="5" placeholder="ÓÓ:PP" autocomplete="off" spellcheck="false" data-hhmm`;
+// Typing: the colon comes by itself after a two-digit hour ("17" → "17:"), "1730" → "17:30"; ".", "," or a space
+// count as the colon. Runs before the field's own input listener, so the change it records has the colon.
+main.addEventListener("input", e => {
+  const el = e.target;
+  if (!el.matches?.("input[data-hhmm]") || (e.inputType && !e.inputType.startsWith("insert"))) return;
+  let v = el.value.replace(/[.,h ]/g, ":").replace(/:{2,}/g, ":");
+  if (/^\d{4}$/.test(v) && +v.slice(0, 2) <= 23) v = v.slice(0, 2) + ":" + v.slice(2);
+  else if (/^\d\d$/.test(v) && +v <= 23 && e.inputType === "insertText" && e.data?.length === 1) v += ":";
+  if (v !== el.value) el.value = v;
+}, true);
+// Leaving it: "930" → "09:30", "17" → "17:00" (recorded as the same change); what still is no time is marked, with
+// the reason under its row.
+main.addEventListener("focusout", e => {
+  const el = e.target; if (!el.matches?.("input[data-hhmm]")) return;
+  const v = SE.normTime(el.value.replace(/:$/, ""));
+  if (v !== el.value) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
+  markTimes(el.closest(".pp-line") || el.parentElement);
+});
+function markTimes(root) {
+  const lines = new Set();
+  root.querySelectorAll("input[data-hhmm]").forEach(el => {
+    const bad = !!el.value && !TIME_RE.test(el.value);
+    el.closest(".ui-field")?.classList.toggle("err", bad);
+    if (bad) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid");
+    lines.add(el.closest(".pp-line"));
+  });
+  for (const line of lines) {
+    if (!line) continue;
+    const bad = [...line.querySelectorAll("input[data-hhmm][aria-invalid]")];
+    let msg = line.querySelector(":scope>.pp-terr");
+    if (!bad.length) { msg?.remove(); line.querySelectorAll("input[data-hhmm]").forEach(x => x.removeAttribute("aria-describedby")); continue; }
+    if (!msg) { msg = document.createElement("p"); msg.className = "pp-msg err pp-terr"; msg.id = "terr-" + uid(); msg.setAttribute("role", "alert"); line.append(msg); }
+    msg.textContent = bad.map(x => `${x.closest(".ui-field").querySelector("span").textContent}: a(z) „${x.value}” nem érvényes időpont.`).join(" ") + " Írd 24 órás formában, pl. 17:30.";
+    line.querySelectorAll("input[data-hhmm]").forEach(x => x.hasAttribute("aria-invalid") ? x.setAttribute("aria-describedby", msg.id) : x.removeAttribute("aria-describedby"));
+  }
+}
+
 /* ---------- Unsaved changes: the save bar ---------- */
 function setDirty(v) {
   P.dirty = v;
@@ -378,8 +418,8 @@ function renderFeasts() {
       <div class="ui-seg" role="group" aria-label="Rend: ${esc(x.name)}">${FEAST_MODES.filter(([k]) => k || !x.own).map(([k, v]) => `<button type="button" data-fm="${x.key}" data-v="${k}" aria-pressed="${m === k}">${v}</button>`).join("")}</div>
       ${m === "custom" ? `<div class="pp-rows">${rows(x.key).map(r => `<div class="pp-line">
           <label class="ui-field"><span>Mi ez?</span><select data-fr="${x.key}" data-u="${r.uid}" data-f="kind">${Object.entries(FEAST_KIND).map(([k, v]) => `<option value="${k}" ${r.kind === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-          <label class="ui-field t"><span>Kezdés</span><input type="time" data-fr="${x.key}" data-u="${r.uid}" data-f="start" value="${esc(r.start)}"></label>
-          ${r.kind !== "mass" ? `<label class="ui-field t"><span>Vége</span><input type="time" data-fr="${x.key}" data-u="${r.uid}" data-f="end" value="${esc(r.end)}"></label>` : ""}
+          <label class="ui-field t"><span>Kezdés</span><input ${TIME_ATTRS} data-fr="${x.key}" data-u="${r.uid}" data-f="start" value="${esc(r.start)}"></label>
+          ${r.kind !== "mass" ? `<label class="ui-field t"><span>Vége</span><input ${TIME_ATTRS} data-fr="${x.key}" data-u="${r.uid}" data-f="end" value="${esc(r.end)}"></label>` : ""}
           <label class="ui-field"><span>Ki tartja?</span><input data-fr="${x.key}" data-u="${r.uid}" data-f="celebrant" value="${esc(r.celebrant)}" maxlength="80"></label>
           <label class="ui-field wide"><span>Megjegyzés</span><input data-fr="${x.key}" data-u="${r.uid}" data-f="note" value="${esc(r.note)}" placeholder="${x.key === "dec24" ? "pl. éjféli mise (00:00-ként add meg)" : "pl. ünnepi nagymise"}"></label>
           <button type="button" class="ui-btn danger" data-frdel="${x.key}" data-u="${r.uid}" aria-label="Időpont törlése">Törlés</button></div>`).join("")}</div>
@@ -411,6 +451,7 @@ function renderFeasts() {
     d.own.push({ key: k, name, md: mdFrom(+sec.querySelector('[data-ofnew][data-f="m"]').value, +sec.querySelector('[data-ofnew][data-f="d"]').value) });
     d.feastMode[k] = "sunday"; changed(); renderFeasts();
   });
+  markTimes($("#sec"));
   marks();
 }
 
@@ -420,7 +461,7 @@ function renderEvents() {
   $("#sec").innerHTML = `<p class="pp-lead">Egyszeri alkalmak: búcsú, bérmálás, koncert, lelkigyakorlat. A térképen a templom oldalán, a közelgő események között látszanak.</p>
     <div class="pp-list">${up.map(e => `<div class="pp-card" data-chg="e:${e.uid}"><div class="pp-line">
       <label class="ui-field d"><span>Dátum</span><input type="date" data-ev="${e.uid}" data-f="date" value="${esc(e.date)}" min="${t}"></label>
-      <label class="ui-field t"><span>Kezdés</span><input type="time" data-ev="${e.uid}" data-f="start" value="${esc(e.start)}"></label>
+      <label class="ui-field t"><span>Kezdés</span><input ${TIME_ATTRS} data-ev="${e.uid}" data-f="start" value="${esc(e.start)}"></label>
       <label class="ui-field wide"><span>Megnevezés</span><input data-ev="${e.uid}" data-f="title" value="${esc(e.title)}" maxlength="200" placeholder="pl. Búcsúi szentmise"></label>
       <label class="ui-field wide"><span>Megjegyzés</span><input data-ev="${e.uid}" data-f="note" value="${esc(e.note)}"></label>
       <button type="button" class="ui-btn danger" data-evdel="${e.uid}">Törlés</button></div></div>`).join("") || `<p class="pp-muted">Nincs közelgő esemény.</p>`}
@@ -429,6 +470,7 @@ function renderEvents() {
   $("#sec").querySelectorAll("[data-ev]").forEach(el => el.addEventListener("input", () => { d.events.find(e => e.uid === el.dataset.ev)[el.dataset.f] = el.value; changed(el); }));
   $("#sec").querySelectorAll("[data-evdel]").forEach(b => b.addEventListener("click", () => { d.events = d.events.filter(e => e.uid !== b.dataset.evdel); changed(); renderEvents(); }));
   $("#ev-add").addEventListener("click", () => { d.events.push({ uid: uid(), date: "", start: "", title: "", note: "" }); changed(); renderEvents(); $("#sec").querySelectorAll("[data-f=date]")[up.length]?.focus(); });
+  markTimes($("#sec"));
   marks();
 }
 
@@ -445,8 +487,8 @@ function renderData() {
     <div class="pp-card" data-chg="hours"><div><h3>Nyitvatartás</h3><span class="when">Mikor lehet bemenni imádkozni</span></div>
       <label class="pp-check"><input type="checkbox" class="ui-toggle" data-k="open_only_services" ${d.open_only_services ? "checked" : ""}><span>Csak a szertartások idején van nyitva</span></label>
       ${d.hours.map(h => `<div class="pp-hours" role="group" aria-label="Nyitvatartás"><div class="ui-daypick" role="group" aria-label="Napok">${DAYS.map(x => `<button type="button" data-hd="${h.uid}" data-d="${x}" aria-pressed="${h.days.includes(x)}" aria-label="${DAY_NAME[x]}">${DAY_SHORT[x]}</button>`).join("")}</div>
-        <div class="pp-line"><label class="ui-field t"><span>Nyit</span><input type="time" data-h="${h.uid}" data-f="opens" value="${esc(h.opens)}"></label>
-        <label class="ui-field t"><span>Zár</span><input type="time" data-h="${h.uid}" data-f="closes" value="${esc(h.closes)}"></label>
+        <div class="pp-line"><label class="ui-field t"><span>Nyit</span><input ${TIME_ATTRS} data-h="${h.uid}" data-f="opens" value="${esc(h.opens)}"></label>
+        <label class="ui-field t"><span>Zár</span><input ${TIME_ATTRS} data-h="${h.uid}" data-f="closes" value="${esc(h.closes)}"></label>
         <button type="button" class="ui-btn danger" data-hdel="${h.uid}">Törlés</button></div></div>`).join("")}
       <button type="button" class="ui-btn secondary pp-add" id="h-add">＋ Nyitvatartás</button></div>
     <div class="pp-card" data-chg="note"><div><h3>Megjegyzés a miserendhez</h3><span class="when">A hívek a miserend alatt látják</span></div>
@@ -458,6 +500,7 @@ function renderData() {
   sec.querySelectorAll("[data-hd]").forEach(b => b.addEventListener("click", () => { const h = d.hours.find(h => h.uid === b.dataset.hd), x = +b.dataset.d; h.days = h.days.includes(x) ? h.days.filter(y => y !== x) : [...h.days, x]; b.setAttribute("aria-pressed", h.days.includes(x)); changed(); }));
   sec.querySelectorAll("[data-hdel]").forEach(b => b.addEventListener("click", () => { d.hours = d.hours.filter(h => h.uid !== b.dataset.hdel); changed(); renderData(); }));
   $("#h-add").addEventListener("click", () => { d.hours.push({ uid: uid(), days: [1, 2, 3, 4, 5, 6, 0], opens: "08:00", closes: "18:00" }); changed(); renderData(); });
+  markTimes($("#sec"));
   marks();
 }
 

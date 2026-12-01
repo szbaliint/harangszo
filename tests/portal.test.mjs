@@ -198,6 +198,43 @@ test("undoing the only change hides the save bar", async () => {
   } finally { await close(); }
 });
 
+// <input type=time> shows AM/PM in an English-language browser: every time field of the portal is a 24-hour text field.
+test("times are 24-hour text fields: the colon comes by itself, 930 is 09:30, a wrong time is named", async () => {
+  const { page, calls, errors, close } = await open({ view: { ...IPHONE, locale: "en-US" } });
+  try {
+    await page.locator('.ui-tab[data-sec="data"]').click();
+    const opens = page.locator('input[data-h][data-f="opens"]').first(), closes = page.locator('input[data-h][data-f="closes"]').first();
+    assert.deepEqual(await opens.evaluate(e => [e.type, e.inputMode, e.placeholder, e.pattern, e.maxLength, e.value]), ["text", "numeric", "ÓÓ:PP", "([01]\\d|2[0-3]):[0-5]\\d", 5, "08:00"]);
+    assert.equal(await page.locator("#main input[type=time]").count(), 0, "no browser time picker");
+    // Typing: "17" → "17:", then "17:30"; "930" waits, and leaving the field makes it 09:30.
+    await opens.fill(""); await opens.pressSequentially("17");
+    assert.equal(await opens.inputValue(), "17:");
+    await opens.pressSequentially("30");
+    assert.equal(await opens.inputValue(), "17:30");
+    await opens.fill(""); await opens.pressSequentially("930");
+    assert.equal(await opens.inputValue(), "930");
+    await opens.press("Tab");
+    assert.equal(await opens.inputValue(), "09:30");
+    // A time that is none: the field is marked and the row says why, in Hungarian.
+    await closes.fill(""); await closes.pressSequentially("25:00"); await closes.press("Tab");
+    const field = page.locator('.ui-field:has(input[data-f="closes"])').first(), msg = page.locator(".pp-terr").first();
+    assert.ok(await field.evaluate(e => e.classList.contains("err")));
+    assert.equal(await closes.getAttribute("aria-invalid"), "true");
+    assert.equal(await msg.textContent(), "Zár: a(z) „25:00” nem érvényes időpont. Írd 24 órás formában, pl. 17:30.");
+    assert.equal(await closes.getAttribute("aria-describedby"), await msg.getAttribute("id"));
+    await closes.fill(""); await closes.pressSequentially("1900"); await closes.press("Tab");
+    assert.equal(await closes.inputValue(), "19:00");
+    assert.equal(await page.locator(".pp-terr").count(), 0, "fixed: the reason goes");
+    assert.ok(!(await field.evaluate(e => e.classList.contains("err"))));
+    // What is saved is what the fields show.
+    await page.locator("#save").click();
+    await page.locator("#toast.on").waitFor();
+    const p = calls.find(c => c.path === "/rest/v1/rpc/save_church").body.p;
+    assert.deepEqual(p.hours[0], { days: [1, 2, 3, 4, 5, 6], opens: "09:30", closes: "19:00" });
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test("the header is the navy board; the sections are a bottom tab bar with icons on a phone", async () => {
   const { page, close } = await open();
   try {
