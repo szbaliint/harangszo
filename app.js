@@ -1160,7 +1160,11 @@ function nearbyHTML(c) {
   const rows = list.map(r => {
     const di = dayInfoCached(r.c, ctx), i = upcoming(di.items).find(i => i.t && !i.away && i.k !== "ev"), w = walkMin(r.dist);
     const sub = i ? kindShort(r.c, i) : !hasSchedule(r.c) && !di.feastMode ? "még nincs időpont" : isToday() ? "ma már nincs" : "nincs alkalom";
-    return listRow(r.c.id, i ? showT(i.t) : "–", r.c.name, sub, w != null ? w + NB + "p" : kmText(r.dist), false);
+    // A time going on now (its start already past) says so, red, as on the board.
+    const run = i && isToday() && i.end && mins(i.t) <= nowMin() && nowMin() < mins(i.end);
+    return `<li><button class="brow l3" type="button" data-id="${r.c.id}"><b class="b-t">${esc(i ? showT(i.t) : "–")}</b><span class="b-n">`
+      + `<span class="b-name" title="${esc(r.c.name)}">${esc(r.c.name)}</span><small class="b-sub">${run ? `<span class="chip now">most tart</span> ` : ""}${esc(sub).replace(/ (\d\d:\d\d-ig)$/, ' <span class="nw">$1</span>')}</small></span>`
+      + `<span class="b-w">${esc(w != null ? w + NB + "p" : kmText(r.dist))}</span></button></li>`;
   }).join("");
   return `<section class="d-near" id="d-near" aria-labelledby="d-near-h"><h3 class="d-near-h" id="d-near-h">A közelben</h3>`
     + `<div class="bcols l3" aria-hidden="true"><span>Idő</span><span>Templom</span><span>Séta</span></div><ul class="brows">${rows}</ul></section>`;

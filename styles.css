@@ -474,6 +474,7 @@ h1.q-title{margin-top:16px}
 .d-near{margin-top:28px}
 .d-near-h{margin:0 20px;font:800 var(--fs-3)/1.25 var(--f-display);color:var(--ink)}
 .d-near .bcols{margin-top:8px}
+.d-near .b-sub .chip{height:20px;margin-right:4px;padding:0 7px;vertical-align:1px}
 /* Where the times come from, and the honest caveat */
 .d-honest{display:grid;gap:4px;margin:20px 20px 0;font:600 var(--fs-1)/1.5 var(--f-body);color:var(--ink-2)}
 .d-honest p{margin:0}

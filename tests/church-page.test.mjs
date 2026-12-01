@@ -42,9 +42,11 @@ test("A közelben: the five nearest other churches from this one, their next tim
       ["402", "18:00", "Árpád-házi Szent Erzsébet-templom", "szentmise", "2 p"],
       ["406", "18:45", "Vízivárosi Szent Ferenc sebei templom", "szentmise", "2 p"],
       ["403", "18:00", "Mátyás-templom", "szentmise", "7 p"],
-      ["405", "17:00", "Országúti Ferences templom", "szentségimádás 19:00-ig", "8 p"],
+      ["405", "17:00", "Országúti Ferences templom", "most tart szentségimádás 19:00-ig", "8 p"],
       ["407", "18:00", "Krisztinavárosi Havas Boldogasszony-templom", "szentmise", "15 p"],
     ]);
+    // Going on now: the board's red "most tart" chip; nothing else in the list has one.
+    assert.deepEqual(await page.$$eval("#d-near .chip", cs => cs.map(c => [c.closest(".brow").dataset.id, c.className, c.textContent])), [["405", "chip now", "most tart"]]);
     // After the folds, before the honest line.
     const y = s => page.locator(s).evaluate(e => e.getBoundingClientRect().top);
     assert.ok(await y(".d-folds") < await y("#d-near") && await y("#d-near") < await y("#d-honest"));
