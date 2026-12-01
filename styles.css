@@ -565,9 +565,12 @@ form.suggest .muted{margin:0}
   .tab{flex-direction:row;gap:7px;border-radius:10px;color:var(--on-board-2);font-size:14px;transition:background-color .2s var(--ease),color .2s var(--ease)}
   .tab svg{width:18px;height:18px}
   .tab[aria-pressed="true"]{background:var(--board-2);color:#ffffff}
-  /* The top bar also holds the language switch: the tabs share what is left, none narrower than its own label. */
-  .tab{min-width:max-content}
-  .langsw-top{display:flex;flex:none;padding:0 6px 0 8px}
+  /* The top bar also holds the language switch: the tabs share what is left, none narrower than its own label. The
+     room comes from the (invisible) gaps between the tabs, given back as each tab's own padding, so a pressed tile
+     keeps its breathing room around the icon and the word. */
+  .tabs{gap:0;padding-left:8px;padding-right:8px}
+  .tab{min-width:max-content;padding:0 4px}
+  .langsw-top{display:flex;flex:none;gap:4px;padding:0 4px 0 6px;font-size:var(--fs-1)}
   .bhead{padding-top:6px}
   .d-top{padding-top:4px}
   .app .mapui{visibility:visible;left:420px}
