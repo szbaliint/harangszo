@@ -5,7 +5,7 @@
 <!-- Defence in depth: no inline event-handler attributes, no plugins, no <base> rewriting. -->
 <meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Jogi információk – Harangszó</title>
+<title data-en="Legal information – Harangszó">Jogi információk – Harangszó</title>
 <meta name="description" content="A Harangszó impresszuma, adatkezelési tájékoztatója és felhasználási feltételei.">
 <meta name="theme-color" content="#13233f">
 <meta name="theme-color" content="#13233f" media="(prefers-color-scheme: dark)">
@@ -17,22 +17,31 @@
 html,body{height:auto}
 body{overflow:auto;line-height:1.6}
 </style>
+<!-- Hungarian or English (lang.js, the same choice as the map's): the page holds both, [data-l] shows one. The
+     English text is a translation; the Hungarian one prevails. -->
+<script src="lang.js"></script>
 </head>
 <body>
 <header class="lg-head"><div class="lg-in">
-  <div class="lg-top"><a class="bbtn lg-back" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>Vissza a térképhez</a><a class="lg-brand" href="./">Harangszó</a></div>
-  <h1>Jogi információk</h1>
-  <p class="lg-meta">Hatályos: 2026. november 14-től.</p>
+  <div class="lg-top"><a class="bbtn lg-back" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg><span data-l="hu">Vissza a térképhez</span><span data-l="en">Back to the map</span></a>
+    <p class="langsw" role="group" aria-label="Nyelv · Language"><a href="?lang=hu" hreflang="hu" lang="hu" data-setlang="hu" aria-label="HU, magyar">HU</a><span aria-hidden="true">·</span><a href="?lang=en" hreflang="en" lang="en" data-setlang="en" aria-label="EN, English">EN</a></p>
+    <a class="lg-brand" href="./">Harangszó</a></div>
+  <h1><span data-l="hu">Jogi információk</span><span data-l="en">Legal information</span></h1>
+  <p class="lg-meta"><span data-l="hu">Hatályos: 2026. november 14-től.</span><span data-l="en">In force from 14 November 2026.</span></p>
 </div></header>
 <main class="lg">
-  <ul class="lg-toc" aria-label="Tartalom">
-    <li><a href="#impresszum">Impresszum</a></li>
-    <li><a href="#adatkezeles">Adatkezelési tájékoztató</a></li>
-    <li><a href="#feltetelek">Felhasználási feltételek</a></li>
+  <p class="lg-box" data-l="en" id="en-note">This is an English translation, provided for convenience. If the English and the Hungarian versions
+    differ, the Hungarian version prevails.</p>
+  <ul class="lg-toc" aria-label="Tartalom · Contents">
+    <li><a href="#impresszum"><span data-l="hu">Impresszum</span><span data-l="en">Imprint</span></a></li>
+    <li><a href="#adatkezeles"><span data-l="hu">Adatkezelési tájékoztató</span><span data-l="en">Privacy notice</span></a></li>
+    <li><a href="#feltetelek"><span data-l="hu">Felhasználási feltételek</span><span data-l="en">Terms of use</span></a></li>
   </ul>
 
   <!-- ===================================================================== -->
-  <h2 id="impresszum">Impresszum</h2>
+  <section id="impresszum">
+  <div data-l="hu">
+  <h2>Impresszum</h2>
   <p>A Harangszó egy ingyenes, nem kereskedelmi célú, önkéntes alapon működő weboldal, amely a magyarországi katolikus
     templomok szentmise-, gyóntatási és szentségimádási időpontjait mutatja térképen.</p>
   <table class="lg-table">
@@ -44,9 +53,27 @@ body{overflow:auto;line-height:1.6}
   <p>A Harangszó nem a Magyar Katolikus Egyház, egy egyházmegye vagy plébánia hivatalos oldala. Az időpontok forrása
     a plébániák saját feltöltése, a hívek javaslatai és nyilvános források (lásd a Felhasználási feltételeknél). Kik
     készítik, honnan jönnek az adatok és mikor frissülnek: <a href="rolunk.html">Rólunk és GYIK</a>.</p>
+  </div>
+  <div data-l="en">
+  <h2>Imprint</h2>
+  <p>Harangszó is a free, non-commercial website run by volunteers that shows on a map the times of Mass, confession and
+    adoration in the Catholic churches of Hungary.</p>
+  <table class="lg-table">
+    <tr><th>Operator</th><td><span class="lg-todo" data-op="name">[OPERATOR'S NAME]</span>, private individual</td></tr>
+    <tr><th>Contact</th><td><span class="lg-todo" data-op="email">[CONTACT EMAIL ADDRESS]</span></td></tr>
+    <tr><th>Hosting provider</th><td>GitHub, Inc. (GitHub Pages) – 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA – <a href="https://support.github.com/contact" rel="noopener">support.github.com/contact</a></td></tr>
+    <tr><th>Database provider</th><td>Supabase, Inc. – 970 Toa Payoh North #07-04, Singapore 318992 – <a href="https://supabase.com" rel="noopener">supabase.com</a>; the data is stored on a server in the European Union (Ireland).</td></tr>
+  </table>
+  <p>Harangszó is not an official website of the Catholic Church in Hungary, of a diocese or of a parish. The times come
+    from the parishes' own uploads, churchgoers' suggestions and public sources (see the Terms of use). Who makes it,
+    where the data comes from and when it is updated: <a href="rolunk.html">About &amp; FAQ</a>.</p>
+  </div>
+  </section>
 
   <!-- ===================================================================== -->
-  <h2 id="adatkezeles">Adatkezelési tájékoztató</h2>
+  <section id="adatkezeles">
+  <div data-l="hu">
+  <h2>Adatkezelési tájékoztató</h2>
   <p>Ez a tájékoztató az Európai Parlament és a Tanács (EU) 2016/679 rendelete (GDPR) és az információs önrendelkezési
     jogról és az információszabadságról szóló 2011. évi CXII. törvény (Infotv.) alapján készült. Röviden: <strong>a térkép
     használatához nem kell regisztrálni, nem használunk sütiket, és a látogatókat nem azonosítjuk.</strong></p>
@@ -90,8 +117,59 @@ body{overflow:auto;line-height:1.6}
     különbözőt. Kérjük, a keresőbe ne írj személyes adatot.</p>
   <p>Nem számolunk, ha a böngésződben be van kapcsolva a „Ne kövessenek” (Do Not Track) vagy a Global Privacy Control
     beállítás. Ezen az eszközön itt is kikapcsolhatod:</p>
+  </div>
+  <div data-l="en">
+  <h2>Privacy notice</h2>
+  <p>This notice was prepared under Regulation (EU) 2016/679 of the European Parliament and of the Council (GDPR) and
+    Hungarian Act CXII of 2011 on the right to informational self-determination and on freedom of information (Infotv.).
+    In short: <strong>you do not need to register to use the map, we do not use cookies, and we do not identify
+    visitors.</strong></p>
+
+  <h3>Controller</h3>
+  <p>The operator named in the Imprint, who can be reached about data protection at the contact email address above.</p>
+
+  <h3>1. Browsing the map</h3>
+  <p>When you open the map, your browser downloads the page and the parts it needs directly from the providers listed
+    below. As with every website, these providers technically receive your IP address and your browser's details, and
+    may log them for a short time under their own rules. We have no access to this data.</p>
+  <ul>
+    <li><strong>GitHub Pages</strong> (GitHub, Inc.): serving the site.</li>
+    <li><strong>Google Maps</strong> (Google Ireland Ltd.): the map.
+      <a href="https://policies.google.com/privacy?hl=en" rel="noopener">Google's privacy policy</a>.</li>
+    <li><strong>Supabase</strong> (Supabase, Inc.): the churches' data, and the church photos uploaded by parishes
+      (Supabase Storage, on a server in the EU).</li>
+    <li><strong>Wikimedia Commons</strong> (Wikimedia Foundation, Inc.): some of the church photos load directly from
+      Wikimedia Commons (<code>upload.wikimedia.org</code>, <code>commons.wikimedia.org</code>). As with any image
+      download, Wikimedia's servers also receive your IP address and your browser's details.
+      <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy" rel="noopener">Wikimedia's privacy policy</a>.</li>
+    <li>As a fallback, if the Google map is not available: <strong>CARTO</strong> map tiles and the <strong>unpkg</strong> /
+      <strong>jsDelivr</strong> content delivery networks.</li>
+  </ul>
+  <p>We load the reference of the day's Gospel (for example “Mt 8,5-11”) and the liturgical name of the day from our own
+    database; the link next to it leads to <strong>igenaptar.katolikus.hu</strong>. Your browser contacts that site only
+    if you tap the link.</p>
+  <p>Legal basis: legitimate interest in running the site (GDPR Article 6(1)(f)).</p>
+
+  <h3>2. Your location</h3>
+  <p>If you use the “My location” button, your browser asks for permission to determine your location. Your position is
+    used only by your phone or computer to calculate distances; <strong>we do not send it anywhere and do not store
+    it</strong>.</p>
+
+  <h3>3. Anonymous visit statistics</h3>
+  <p>To see what the site is used for and where data is missing, we keep daily totals, for example: “120 visits today”,
+    “the page of church 1043 was opened 15 times”, “the <em>Confession</em> filter was turned on 40 times”, “this search
+    word found nothing”. We store no IP address, cookie, device or user identifier, and no two events can be linked to
+    the same visitor.</p>
+  <p>For the number of visitors a day, your browser remembers in its own storage on which day it was last counted (see
+    below); it does not send this. Of the search words we keep only the short, cleaned-up text, at most 500 different
+    ones a day. Please do not type personal data into the search.</p>
+  <p>We do not count if Do Not Track or Global Privacy Control is turned on in your browser. You can also turn the
+    statistics off for this device here:</p>
+  </div>
+  <!-- The opt-out (one box for both languages; its words are set by the script below). -->
   <div class="lg-box lg-opt"><p id="track-state">A statisztika ezen az eszközön be van kapcsolva.</p>
     <button class="ui-btn secondary" type="button" id="track-toggle">Kikapcsolom</button></div>
+  <div data-l="hu">
   <p>Jogalap: jogos érdek (GDPR 6. cikk (1) f) pont) – a szolgáltatás javítása; az összesített számlálók nem minősülnek
     személyes adatnak. Megőrzés: legfeljebb 2 évig.</p>
 
@@ -102,6 +180,7 @@ body{overflow:auto;line-height:1.6}
     <tr><th><code>harangszo-data-v2</code></th><td>A templomlista másolata, hogy az oldal gyorsan és internet nélkül is betöltsön.</td></tr>
     <tr><th><code>harangszo.saved.v1</code></th><td>A „Mentés” gombbal mentett templomaid.</td></tr>
     <tr><th><code>harangszo</code></th><td>A kiválasztott város a távolságokhoz.</td></tr>
+    <tr><th><code>harangszo.lang</code></th><td>A választott nyelv (magyar vagy angol), ha a HU · EN kapcsolóval választottál.</td></tr>
     <tr><th><code>harangszo.readings.v1</code></th><td>A napi evangélium hivatkozása a következő napokra, hogy internet nélkül is látszódjon.</td></tr>
     <tr><th><code>harangszo.seen</code>, <code>harangszo.visit</code></th><td>A statisztikához: melyik napon számolt utoljára ez az eszköz, illetve hogy az aktuális böngészőlapon már számolt-e.</td></tr>
     <tr><th><code>harangszo.notrack</code></th><td>Ha kikapcsoltad a statisztikát.</td></tr>
@@ -140,9 +219,65 @@ body{overflow:auto;line-height:1.6}
     jogaidat, panaszt tehetsz a <strong>Nemzeti Adatvédelmi és Információszabadság Hatóságnál</strong> (NAIH,
     1055 Budapest, Falk Miksa utca 9–11.; postacím: 1363 Budapest, Pf. 9.; telefon: +36 1 391 1400;
     <a href="https://www.naih.hu" rel="noopener">www.naih.hu</a>; ugyfelszolgalat@naih.hu), vagy bírósághoz fordulhatsz.</p>
+  </div>
+  <div data-l="en">
+  <p>Legal basis: legitimate interest (GDPR Article 6(1)(f)) – improving the service; the aggregated totals do not count
+    as personal data. Retention: up to 2 years.</p>
+
+  <h3>4. Data stored in your browser</h3>
+  <p>We do not use cookies. In the browser's own storage (localStorage, sessionStorage) we keep the following; it stays
+    on your device, and you can delete it at any time in your browser's settings:</p>
+  <table class="lg-table">
+    <tr><th><code>harangszo-data-v2</code></th><td>A copy of the church list, so that the page loads quickly, even without internet.</td></tr>
+    <tr><th><code>harangszo.saved.v1</code></th><td>The churches you saved with the “Save” button.</td></tr>
+    <tr><th><code>harangszo</code></th><td>The town chosen for distances.</td></tr>
+    <tr><th><code>harangszo.lang</code></th><td>The language you chose (Hungarian or English), if you chose one with the HU · EN switch.</td></tr>
+    <tr><th><code>harangszo.readings.v1</code></th><td>The reference of the day's Gospel for the next few days, so that it shows without internet too.</td></tr>
+    <tr><th><code>harangszo.seen</code>, <code>harangszo.visit</code></th><td>For the statistics: on which day this device was last counted, and whether it has already been counted in the current browser tab.</td></tr>
+    <tr><th><code>harangszo.notrack</code></th><td>If you turned the statistics off.</td></tr>
+    <tr><th>Parish and administrator portal</th><td>The session needed to sign in (Supabase), the filter settings, and the name typed into the form until the tab is closed.</td></tr>
+  </table>
+  <p>These are needed for the service to work, or at your explicit request (for example saving). When you install the
+    app, the browser also stores the site's files so that it opens without internet.</p>
+
+  <h3>5. Sending a suggestion</h3>
+  <p>We store the text you send with the “Suggest” button on a church's page and, if you give it, your contact details
+    (email or phone). We use the text to correct the times, and the contact details only to ask you back if needed.
+    Legal basis: your consent (GDPR Article 6(1)(a)), which you give by sending and can withdraw at any time. Retention:
+    up to 1 year after the suggestion has been dealt with; we delete the contact details at once on request.</p>
+
+  <h3>6. Parish accounts</h3>
+  <p>The email address and password (encrypted) of those who register on the parish portal are handled by Supabase's
+    authentication service. The administrator sees the name, position, phone number and message given in an access
+    request in order to decide on it. When a change is saved, we record who changed the church's details and when. Legal
+    basis: providing the service at the user's request (GDPR Article 6(1)(b)) and legitimate interest in keeping track
+    of changes (point (f)). Retention: until the account is deleted; you can ask for the account to be deleted at the
+    contact email address.</p>
+  <p>If the parish uploads a photo of the church, we store it in Supabase's storage (Supabase Storage, in the European
+    Union), and it is visible to anyone on the church's page on the map, marked “Fotó: a plébánia” (Photo: the parish).
+    Please choose a photo without recognisable people in it. You can delete or replace the photo on the parish portal at
+    any time; the earlier file is then deleted too.</p>
+
+  <h3>7. Processors and data transfers</h3>
+  <p>Supabase, Inc. (database, sign-in and storage of the uploaded photos, on a server in the EU) and GitHub, Inc.
+    (hosting) act as processors. Some providers are US companies; data is transferred under the EU–US Data Privacy
+    Framework or the European Commission's standard contractual clauses. We do not sell data or use it for
+    advertising.</p>
+
+  <h3>8. Your rights</h3>
+  <p>You can ask us to tell you what data we hold about you, to correct or delete it, or to restrict its processing; you
+    can object to processing based on legitimate interest, and you can ask for your data in a portable form. We reply to
+    your request within one month at the latest. If you feel that we have violated your rights, you can complain to the
+    <strong>Hungarian National Authority for Data Protection and Freedom of Information</strong> (NAIH, 1055 Budapest,
+    Falk Miksa utca 9–11.; postal address: 1363 Budapest, Pf. 9.; phone: +36 1 391 1400;
+    <a href="https://www.naih.hu" rel="noopener">www.naih.hu</a>; ugyfelszolgalat@naih.hu), or go to court.</p>
+  </div>
+  </section>
 
   <!-- ===================================================================== -->
-  <h2 id="feltetelek">Felhasználási feltételek</h2>
+  <section id="feltetelek">
+  <div data-l="hu">
+  <h2>Felhasználási feltételek</h2>
   <h3>Az oldal jellege</h3>
   <p>A Harangszó ingyenes, tájékoztató jellegű szolgáltatás. Az időpontokat a plébániák, a hívek és nyilvános források
     alapján gyűjtjük, de <strong>nem tudjuk garantálni, hogy mindig pontosak és teljesek</strong>: a miserend
@@ -172,21 +307,65 @@ body{overflow:auto;line-height:1.6}
   <p>Ha egy forrás jogosultja kifogásolja az adat felhasználását, írj a kapcsolati címre, és intézkedünk.</p>
   <h3>Változások</h3>
   <p>Ezt az oldalt szükség esetén frissítjük; a hatályos változat mindig itt olvasható, a fenti dátummal.</p>
+  </div>
+  <div data-l="en">
+  <h2>Terms of use</h2>
+  <h3>What the site is</h3>
+  <p>Harangszó is a free information service. We collect the times from parishes, churchgoers and public sources, but
+    <strong>we cannot guarantee that they are always accurate and complete</strong>: the schedule may change, and it may
+    differ on feast days, in the holidays or for other reasons. Before you set out, especially for an important occasion,
+    check with the parish or on the church's own website. To the extent permitted by law, we accept no liability for
+    damage arising from the use of the site.</p>
+  <h3>Suggestions</h3>
+  <p>Once checked, we may use the suggestions sent in to correct the data. Please send only real information about the
+    church; we do not publish text that is offensive, advertises something or contains personal data.</p>
+  <h3>Parish accounts</h3>
+  <p>The parish portal may be used only by a person who represents the church and is entitled to do so. You get access
+    after the administrator's approval, and you can edit only the details of the church assigned to you. The account's
+    user is responsible for the account's details and for the times uploaded. Upload a photo only if you took it yourself
+    or its author has given permission; by uploading it, you agree that Harangszó shows the photo on the church's page.
+    In case of misuse, we may withdraw access.</p>
+  <h3>Sources and copyright</h3>
+  <ul>
+    <li>Church locations: © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors, under the ODbL licence.</li>
+    <li>Part of the schedules comes from the public data of <a href="https://miserend.hu" rel="noopener">miserend.hu</a>, from the websites of dioceses and religious orders, and from the parishes' own uploads.</li>
+    <li>The references of the daily readings (only the reference, for example “Mt 8,5-11”, not the text) come from
+      <a href="https://igenaptar.katolikus.hu" rel="noopener">igenaptar.katolikus.hu</a>; the link leads there.</li>
+    <li>Map: © Google; fallback map: © <a href="https://carto.com/attributions" rel="noopener">CARTO</a>, © OpenStreetMap.</li>
+    <li>Church photos: free-licensed images from <a href="https://commons.wikimedia.org" rel="noopener">Wikimedia Commons</a>
+      (the author and licence are shown on every photo, and the caption leads to the photo's source page), and the
+      parishes' own uploads.</li>
+  </ul>
+  <p>If the rights holder of a source objects to the use of its data, write to the contact address and we will act on
+    it.</p>
+  <h3>Changes</h3>
+  <p>We update this page when needed; the version in force can always be read here, with the date above.</p>
+  </div>
+  </section>
 </main>
 <script>
-// Statistics opt-out for this device (the same flag analytics.js checks).
+// Statistics opt-out for this device (the same flag analytics.js checks), in the page's language (lang.js).
 (function () {
   const btn = document.getElementById("track-toggle"), st = document.getElementById("track-state");
+  const T = {
+    hu: { noStore: "A böngésződ nem enged helyi tárolást, ezért a látogatók napi számlálása itt nem működik.",
+      dnt: "A böngésződ „Ne kövessenek” beállítása miatt ezen az eszközön nem számolunk.",
+      off: "A statisztika ezen az eszközön ki van kapcsolva.", on: "A statisztika ezen az eszközön be van kapcsolva.", turnOn: "Visszakapcsolom", turnOff: "Kikapcsolom" },
+    en: { noStore: "Your browser does not allow local storage, so the daily count of visitors does not work here.",
+      dnt: "Because of your browser's Do Not Track setting, we do not count on this device.",
+      off: "Statistics are off for this device.", on: "Statistics are on for this device.", turnOn: "Turn back on", turnOff: "Turn off" },
+  };
   const get = () => { try { return localStorage.getItem("harangszo.notrack") === "1"; } catch (e) { return null; } };
   const dnt = navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true;
   function show() {
-    const off = get();
-    if (off === null) { st.textContent = "A böngésződ nem enged helyi tárolást, ezért a látogatók napi számlálása itt nem működik."; btn.hidden = true; return; }
-    if (dnt && !off) { st.textContent = "A böngésződ „Ne kövessenek” beállítása miatt ezen az eszközön nem számolunk."; btn.hidden = true; return; }
-    st.textContent = off ? "A statisztika ezen az eszközön ki van kapcsolva." : "A statisztika ezen az eszközön be van kapcsolva.";
-    btn.textContent = off ? "Visszakapcsolom" : "Kikapcsolom";
+    const t = T[document.documentElement.lang === "en" ? "en" : "hu"], off = get();
+    if (off === null) { st.textContent = t.noStore; btn.hidden = true; return; }
+    if (dnt && !off) { st.textContent = t.dnt; btn.hidden = true; return; }
+    st.textContent = off ? t.off : t.on;
+    btn.textContent = off ? t.turnOn : t.turnOff;
   }
   btn.addEventListener("click", () => { try { get() ? localStorage.removeItem("harangszo.notrack") : localStorage.setItem("harangszo.notrack", "1"); } catch (e) { } show(); });
+  window.addEventListener("langchange", show);
   show();
 })();
 </script>

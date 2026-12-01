@@ -1,6 +1,7 @@
 // rolunk.html, "Rólunk és GYIK": who runs Harangszó (volunteers, not official), where the data comes from, when it is
 // updated, how to report a mistake and give feedback, and a short FAQ; linked from the map's footer, the church page's
-// honest line and jogi.html; deployed by pages.yml; the same reading-page layout as jogi.html.
+// honest line and jogi.html; deployed by pages.yml; the same reading-page layout as jogi.html. The page holds an English
+// version too (english.test.mjs); a Hungarian browser sees the Hungarian one.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -23,18 +24,24 @@ for (const scheme of ["light", "dark"]) {
     try {
       await p.goto(server.url + "/rolunk.html");
       assert.equal(await p.title(), "Rólunk és GYIK – Harangszó");
-      assert.equal(await p.locator("h1").textContent(), "Rólunk és GYIK");
-      assert.deepEqual(await p.$$eval(".lg-toc a", as => as.map(a => [a.textContent, a.getAttribute("href")])),
-        [["Kik vagyunk", "#kik"], ["Honnan jönnek az adatok", "#forrasok"], ["Mikor frissül", "#frissites"], ["Ha hibát találsz", "#hiba"], ["Gyakori kérdések", "#gyik"]]);
-      for (const id of ["kik", "forrasok", "frissites", "hiba", "gyik"]) assert.equal(await p.locator("h2#" + id).count(), 1, id);
+      // A Hungarian browser: the Hungarian half of the page (the English one is there, hidden; english.test.mjs).
+      assert.equal(await p.locator("h1").innerText(), "Rólunk és GYIK");
+      assert.deepEqual(await p.$$eval(".lg-toc a", as => as.map(a => [a.innerText, a.getAttribute("href")])),
+        [["Kik vagyunk", "#kik"], ["Látogatóknak", "#latogatoknak"], ["Honnan jönnek az adatok", "#forrasok"], ["Mikor frissül", "#frissites"], ["Ha hibát találsz", "#hiba"], ["Gyakori kérdések", "#gyik"]]);
+      for (const id of ["kik", "latogatoknak", "forrasok", "frissites", "hiba", "gyik"]) assert.equal(await p.locator(`section#${id} h2:visible`).count(), 1, id);
       const text = await p.locator("main").innerText();
       for (const s of ["önkéntes", "nem a Magyar Katolikus Egyház", "miserend.hu", "Székesfehérvári Egyházmegye", "pesti ferencesek",
-        "OpenStreetMap", "Wikimedia Commons", "igenaptar.katolikus.hu", "Javítás", "A plébánia adatai szerint", "sütiket", "plébániai felületen"]) assert.ok(text.includes(s), s);
-      assert.deepEqual(await p.$$eval("#gyik ~ h3", hs => hs.map(h => h.textContent)), [
+        "OpenStreetMap", "Wikimedia Commons", "igenaptar.katolikus.hu", "Javítás", "A plébánia adatai szerint", "sütiket", "plébániai felületen",
+        "nem kell jegy", "kérdezd meg a plébániát"]) assert.ok(text.includes(s), s);
+      assert.ok(!text.includes("Who we are") && !text.includes("For visitors"), "the English half is hidden");
+      // Látogatóknak: Mass in other languages (the ready-made searches), Mass or a tourist visit, times may change.
+      assert.equal(await p.locator('#latogatoknak a[href="./#k=nyelv:en"]:visible').count(), 1);
+      assert.equal(await p.locator('#latogatoknak a[href="./#gyors"]:visible').count(), 1);
+      assert.deepEqual(await p.$$eval('#gyik [data-l="hu"] h3', hs => hs.map(h => h.textContent)), [
         "Hivatalos egyházi oldal a Harangszó?", "Miért hiányzik egy időpont, vagy miért más, mint a templom ajtaján?", "Mennyire frissek az adatok?",
         "Követ az oldal? Kell regisztrálni?", "Hogyan szerkesztheti a plébániánk a saját miserendjét?"]);
       // The feedback address is still the operator's to fill in, marked as in jogi.html.
-      assert.equal(await p.locator('#hiba ~ p .lg-todo[data-op="email"]').textContent(), "[KAPCSOLATI E-MAIL CÍM]");
+      assert.equal(await p.locator('#hiba [data-l="hu"] .lg-todo[data-op="email"]').textContent(), "[KAPCSOLATI E-MAIL CÍM]");
       for (const href of ["jogi.html#impresszum", "jogi.html#adatkezeles", "plebania.html", "jogi.html", "./"]) assert.ok(await p.locator(`a[href="${href}"]`).count() >= 1, href);
       // The same navy header as jogi.html; no sideways scroll; Overpass only; nothing loaded from elsewhere.
       assert.equal(await p.locator(".lg-head").evaluate(e => getComputedStyle(e).backgroundColor), "rgb(19, 35, 63)");
@@ -58,7 +65,7 @@ test("links to it: the map's footer, the church page's honest line and jogi.html
     await p.locator('#d-honest a[href="rolunk.html#forrasok"]').waitFor();
     assert.equal(await p.locator('#d-honest a[href="rolunk.html#forrasok"]').textContent(), "Honnan jönnek az adatok?");
     await p.goto(server.url + "/jogi.html");
-    assert.equal(await p.locator('#impresszum ~ p a[href="rolunk.html"]').count(), 1);
+    assert.equal(await p.locator('#impresszum a[href="rolunk.html"]:visible').count(), 1);
   } finally { await c.close(); }
   const cp = readFileSync(path.join(ROOT, ".github/workflows/pages.yml"), "utf8").split("\n").find(l => /^\s*cp index\.html/.test(l));
   assert.ok(cp.split(/\s+/).includes("rolunk.html"));
