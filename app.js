@@ -1147,7 +1147,12 @@ function tapChurch(id) {
   if (isDesktop() || S.sel || S.tab !== "map") return select(id);
   S.pick = id; renderMapCard(); queueMarkers();
 }
-const zIndexOf = p => p.sel ? 1000 : p.next ? 900 : p.n ? 500 + Math.min(p.n, 400) : Math.round(p.c.score) + (p.cls === "none" ? 0 : 200);
+// Stacking, bottom to top: dots and grey markers, number circles, the visitor's own position, time labels, the
+// selected church, the pass's church (always on top). Tiers are Z_TIER apart because Leaflet adds each marker's
+// screen y to its offset; Google takes the same numbers as they are.
+const Z_TIER = 1e5, Z_ME = 3 * Z_TIER;
+const zIndexOf = p => p.next ? 6 * Z_TIER : p.sel ? 5 * Z_TIER : p.n ? 2 * Z_TIER + Math.min(p.n, 9999)
+  : (p.dot || p.cls === "none" ? Z_TIER : 4 * Z_TIER) + Math.round(p.c.score);
 const mkClass = p => p.next ? "next" : p.cls === "none" ? "none" : "on";
 function leafletView() {
   const map = L.map("map", { minZoom: 6, maxZoom: 18, zoomSnap: .25, zoomControl: false, maxBounds: [[PAN_BOUNDS.s, PAN_BOUNDS.w], [PAN_BOUNDS.n, PAN_BOUNDS.e]] });
@@ -1179,7 +1184,7 @@ function leafletView() {
     focus(lat, lon, z) { map.flyTo([lat, lon], Math.max(map.getZoom(), z), { duration: .5, animate: motionOk() }); },
     zoomTo(b) { const z = map.getZoom(), t = Math.min(map.getBoundsZoom([[b.s, b.w], [b.n, b.e]], false, L.point(60, 60)), 17);
       map.flyTo([(b.s + b.n) / 2, (b.w + b.e) / 2], Math.max(t, z + 1.5), { duration: .5, animate: motionOk() }); },
-    me(lat, lon) { if (meMk) meMk.setLatLng([lat, lon]); else meMk = L.marker([lat, lon], { icon: L.divIcon({ className: "mkicon", iconSize: [0, 0], html: '<div class="me-dot"></div>' }), interactive: false, zIndexOffset: 2000 }).addTo(map); }
+    me(lat, lon) { if (meMk) meMk.setLatLng([lat, lon]); else meMk = L.marker([lat, lon], { icon: L.divIcon({ className: "mkicon", iconSize: [0, 0], html: '<div class="me-dot"></div>' }), interactive: false, zIndexOffset: Z_ME }).addTo(map); }
   };
 }
 // Google Maps in the same grey as the Leaflet map, no Google buttons, the same navy labels as markers.
@@ -1254,7 +1259,7 @@ function googleView() {
       if (b.n - b.s < 1e-4 && b.e - b.w < 1e-4) { gmap.panTo({ lat: b.s, lng: b.w }); gmap.setZoom(Math.max(z + 2, SHOW_ALL_ZOOM)); return; }
       gmap.fitBounds({ north: b.n, south: b.s, east: b.e, west: b.w }, 60);
       google.maps.event.addListenerOnce(gmap, "idle", () => { if (gmap.getZoom() <= z) gmap.setZoom(z + 1); else if (gmap.getZoom() > 17) gmap.setZoom(17); }); },
-    me(lat, lon) { if (!gmap) return; const pos = { lat, lng: lon }; if (meMk) meMk.setPosition(pos); else meMk = new google.maps.Marker({ position: pos, map: gmap, clickable: false, zIndex: 2000,
+    me(lat, lon) { if (!gmap) return; const pos = { lat, lng: lon }; if (meMk) meMk.setPosition(pos); else meMk = new google.maps.Marker({ position: pos, map: gmap, clickable: false, zIndex: Z_ME,
       icon: { path: google.maps.SymbolPath.CIRCLE, scale: 7, fillColor: "#1a73e8", fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } }); }
   };
   return api;
@@ -1271,6 +1276,15 @@ function queueMarkers() {
 }
 // The selected church's label also names it: "18:00 Mátyás-templom".
 const shortName = n => n.length > 22 ? n.slice(0, 21).trimEnd() + "…" : n;
+// Whether a circle (world pixels at zoom z) would touch the pass's label: a box about as wide as its text, standing
+// on the church's point (the label's pointer). Never true without a pass on the map.
+const SPLIT_MAX = 9;
+function passClear(pass, inView, z) {
+  if (!pass || !inView.some(r => r.c.id === pass.c.id)) return () => false;
+  const [px, py] = worldPx(pass.c.lat, pass.c.lon, z), w = 16 + (showT(pass.i.t) + " " + shortName(pass.c.name)).length * 7.4, m = 4;
+  const l = px - w / 2 - m, rt = px + w / 2 + m, t = py - 32 - m, b = py + m;
+  return (x, y, r) => Math.hypot(Math.max(l - x, 0, x - rt), Math.max(t - y, 0, y - b)) < r;
+}
 function updateMarkers() {
   markerJob = null;
   if (!MapView.ready()) return;
@@ -1302,8 +1316,12 @@ function updateMarkers() {
       if (!t) { kept.push(q); continue; }
       const n = t.g.length + q.g.length; t.x = (t.x * t.g.length + q.x * q.g.length) / n; t.y = (t.y * t.g.length + q.y * q.g.length) / n; t.g = t.g.concat(q.g);
     }
-    for (const { k, g } of kept) {
+    // The pass's label stays clear of number circles: a small group that would sit under it is shown as its churches'
+    // own markers (drawn beneath the pass); a bigger one stays a circle, beneath it as well.
+    const clear = passClear(pass, inView, z);
+    for (const { k, g, x, y } of kept) {
       if (g.length === 1) { list.push(one(g[0], false)); continue; }
+      if (g.length <= SPLIT_MAX && clear(x, y, clusterSize(g.length) / 2)) { for (const r of g) list.push(one(r, false)); continue; }
       let la = 0, lo = 0, s = 90, w = 180, n = -90, e = -180;
       for (const r of g) { const c = r.c; la += c.lat; lo += c.lon; s = Math.min(s, c.lat); n = Math.max(n, c.lat); w = Math.min(w, c.lon); e = Math.max(e, c.lon); }
       list.push({ key: `g${z}:${k}`, n: g.length, lat: la / g.length, lon: lo / g.length, b: { s, w, n, e }, cls: "on", label: "", dot: false, sel: false, next: false });

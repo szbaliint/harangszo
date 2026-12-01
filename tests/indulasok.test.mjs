@@ -318,7 +318,7 @@ test("the church-year line and the names of Sundays", async () => {
 });
 
 test("the map's amber pin is the pass's church from the visitor's own position, never from a town's default point", async () => {
-  const { page, close } = await open({ geo: false });
+  const { page, close } = await open({ geo: false, reducedMotion: "reduce" }); // the map jumps instead of flying (the clock is fixed)
   try {
     await page.context().grantPermissions(["geolocation"]); await page.context().setGeolocation(HERE);
     await page.locator('.tab[data-tab="map"]').click();
@@ -334,5 +334,24 @@ test("the map's amber pin is the pass's church from the visitor's own position, 
     assert.equal(await page.locator("#mapcard").evaluate(e => [e.className, getComputedStyle(e).backgroundColor].join()), "mapcard is-pass go," + AMBER, "now the mini pass is amber");
     assert.equal(await page.locator(".mk-next").first().evaluate(e => getComputedStyle(e).backgroundColor), AMBER);
     assert.equal(await page.locator(".mkclu, .mk-on").first().evaluate(e => getComputedStyle(e).backgroundColor), "rgb(19, 35, 63)", "the other markers are navy");
+    // The pass's pin is on top, no number circle sits under it, and the visitor's dot is drawn beneath the time pins
+    // (above the plain dots and circles), at street level and zoomed out.
+    const stack = () => page.evaluate(() => {
+      const zi = e => +getComputedStyle(e.closest(".leaflet-marker-icon")).zIndex, box = e => e.getBoundingClientRect();
+      const next = document.querySelector(".mk-next"), me = document.querySelector(".me-dot"), b = box(next);
+      const others = [...document.querySelectorAll(".mk, .mkdot, .mkclu")].filter(e => e !== next);
+      return { zoom: MapView.view().zoom, top: others.every(e => zi(e) < zi(next)), meBelow: [...document.querySelectorAll(".mk.mk-on")].every(e => zi(me) < zi(e)),
+        meAbove: [...document.querySelectorAll(".mkdot, .mkclu")].every(e => zi(e) < zi(me)), labels: document.querySelectorAll(".mk.mk-on").length,
+        under: [...document.querySelectorAll(".mkclu")].filter(e => { const a = box(e); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }).map(e => e.textContent) };
+    });
+    await page.waitForTimeout(600);
+    let z = await stack();
+    assert.ok(z.labels > 0, "time pins are drawn");
+    assert.deepEqual(z, { zoom: 13, top: true, meBelow: true, meAbove: true, labels: z.labels, under: [] });
+    for (const zoom of [12, 11]) {
+      await page.locator("#zoom-out").click(); await page.waitForFunction(zoom => MapView.view().zoom === zoom, zoom); await page.waitForTimeout(600);
+      z = await stack();
+      assert.deepEqual([z.zoom, z.top, z.meAbove, z.under], [zoom, true, true, []], `zoom ${zoom}: the pass on top, no circle under it`);
+    }
   } finally { await close(); }
 });
