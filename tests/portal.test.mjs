@@ -151,3 +151,109 @@ test("laptop: preview column beside the editor, no #mode switch", async () => {
     assert.deepEqual(errors, []);
   } finally { await close(); }
 });
+
+// The editors' signature move: changed and not yet saved = amber (the card, the time, the tab's dot, the bar).
+const settled = page => page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => { }))));
+test("unsaved changes are amber until saved: the time and its day, a card, the tabs, the bar", async () => {
+  const { page, errors, close } = await open();
+  try {
+    assert.equal(await page.locator("#main .chg, #top .chg").count(), 0, "nothing amber when opened");
+    await addTime(page, "Kedd", "19:30");
+    await page.locator("#savebar.on").waitFor(); await settled(page);
+    assert.equal(await page.locator("#savebar").evaluate(b => getComputedStyle(b).backgroundColor), "rgb(255, 183, 3)", "the bar is amber");
+    // On a phone the bar keeps one row: "1 változás", its label still whole.
+    assert.deepEqual(await page.locator("#savestate").evaluate(s => ({ text: s.textContent, lines: Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight)),
+      more: s.querySelector(".sv-more").getBoundingClientRect().width <= 1 })), { text: "1 nem mentett változás", lines: 1, more: true });
+    assert.equal(await day(page, "Kedd").locator(".se-tile.chg", { hasText: "19:30" }).count(), 1);
+    assert.ok(await day(page, "Kedd").evaluate(e => e.classList.contains("chg")));
+    assert.deepEqual(await page.locator(".pp-tabs .ui-tab.chg").allTextContents(), ["Heti rend"], "the section's tab has the dot");
+    assert.equal(await page.locator('.ui-tab[data-sec="week"]').getAttribute("aria-describedby"), "pp-chg");
+    assert.match(await page.locator("#preview").textContent(), /nem mentett változásokkal/, "the preview says it shows them");
+    // A card: the phone number; undoing every change takes the amber and the bar away.
+    await page.locator('.ui-tab[data-sec="data"]').click();
+    await page.locator('[data-k="phone"]').fill("+36 36 999 999");
+    assert.ok(await page.locator('[data-chg="contact"]').evaluate(e => e.classList.contains("chg")), "Elérhetőség is marked");
+    assert.deepEqual(await page.locator(".pp-tabs .ui-tab.chg").allTextContents(), ["Heti rend", "Adatok"]);
+    await page.locator('[data-k="phone"]').fill("+36 36 123 456");
+    assert.ok(!(await page.locator('[data-chg="contact"]').evaluate(e => e.classList.contains("chg"))), "undone");
+    await page.locator('.ui-tab[data-sec="week"]').click();
+    // Saved: the amber fades, the bar goes, the toast says so.
+    await page.locator("#save").click();
+    await page.locator("#toast.on").waitFor();
+    await page.waitForFunction(() => !document.querySelector("#main .chg, #top .chg") && !document.querySelector("#savebar").classList.contains("on"));
+    await page.locator(".se-day").first().waitFor();
+    assert.equal(await page.locator(".se-tile.chg").count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test("on a wider screen the save bar says it all: N nem mentett változás", async () => {
+  const { page, close } = await open({ view: LAPTOP });
+  try {
+    await addTime(page, "Kedd", "19:30");
+    await page.locator("#savebar.on").waitFor();
+    assert.equal(await page.locator("#savestate").evaluate(s => s.innerText.trim()), "1 nem mentett változás");
+  } finally { await close(); }
+});
+
+test("undoing the only change hides the save bar", async () => {
+  const { page, close } = await open();
+  try {
+    await addTime(page, "Kedd", "19:30");
+    await page.locator("#savebar.on").waitFor();
+    await day(page, "Kedd").locator(".se-tile", { hasText: "19:30" }).click();
+    const sheet = page.locator("dialog.se-sheet");
+    await sheet.locator('[data-act="del"]').click(); await sheet.locator('[data-act="del"]').click();
+    await sheet.waitFor({ state: "hidden" });
+    await page.waitForFunction(() => !document.querySelector("#savebar").classList.contains("on"));
+    assert.equal(await page.locator("#main .chg, #top .chg").count(), 0);
+  } finally { await close(); }
+});
+
+// <input type=time> shows AM/PM in an English-language browser: every time field of the portal is a 24-hour text field.
+test("times are 24-hour text fields: the colon comes by itself, 930 is 09:30, a wrong time is named", async () => {
+  const { page, calls, errors, close } = await open({ view: { ...IPHONE, locale: "en-US" } });
+  try {
+    await page.locator('.ui-tab[data-sec="data"]').click();
+    const opens = page.locator('input[data-h][data-f="opens"]').first(), closes = page.locator('input[data-h][data-f="closes"]').first();
+    assert.deepEqual(await opens.evaluate(e => [e.type, e.inputMode, e.placeholder, e.pattern, e.maxLength, e.value]), ["text", "numeric", "ÓÓ:PP", "([01]\\d|2[0-3]):[0-5]\\d", 5, "08:00"]);
+    assert.equal(await page.locator("#main input[type=time]").count(), 0, "no browser time picker");
+    // Typing: "17" → "17:", then "17:30"; "930" waits, and leaving the field makes it 09:30.
+    await opens.fill(""); await opens.pressSequentially("17");
+    assert.equal(await opens.inputValue(), "17:");
+    await opens.pressSequentially("30");
+    assert.equal(await opens.inputValue(), "17:30");
+    await opens.fill(""); await opens.pressSequentially("930");
+    assert.equal(await opens.inputValue(), "930");
+    await opens.press("Tab");
+    assert.equal(await opens.inputValue(), "09:30");
+    // A time that is none: the field is marked and the row says why, in Hungarian.
+    await closes.fill(""); await closes.pressSequentially("25:00"); await closes.press("Tab");
+    const field = page.locator('.ui-field:has(input[data-f="closes"])').first(), msg = page.locator(".pp-terr").first();
+    assert.ok(await field.evaluate(e => e.classList.contains("err")));
+    assert.equal(await closes.getAttribute("aria-invalid"), "true");
+    assert.equal(await msg.textContent(), "Zár: a(z) „25:00” nem érvényes időpont. Írd 24 órás formában, pl. 17:30.");
+    assert.equal(await closes.getAttribute("aria-describedby"), await msg.getAttribute("id"));
+    await closes.fill(""); await closes.pressSequentially("1900"); await closes.press("Tab");
+    assert.equal(await closes.inputValue(), "19:00");
+    assert.equal(await page.locator(".pp-terr").count(), 0, "fixed: the reason goes");
+    assert.ok(!(await field.evaluate(e => e.classList.contains("err"))));
+    // What is saved is what the fields show.
+    await page.locator("#save").click();
+    await page.locator("#toast.on").waitFor();
+    const p = calls.find(c => c.path === "/rest/v1/rpc/save_church").body.p;
+    assert.deepEqual(p.hours[0], { days: [1, 2, 3, 4, 5, 6], opens: "09:30", closes: "19:00" });
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test("the header is the navy board; the sections are a bottom tab bar with icons on a phone", async () => {
+  const { page, close } = await open();
+  try {
+    assert.equal(await page.locator("#top").evaluate(e => getComputedStyle(e).backgroundColor), "rgb(19, 35, 63)");
+    const bar = await page.locator(".pp-tabs").boundingBox(), vh = page.viewportSize().height;
+    assert.ok(Math.abs(bar.y + bar.height - vh) < 1, "fixed to the bottom");
+    assert.equal(await page.locator(".pp-tabs .ui-tab svg").count(), 4, "a line icon per section");
+    assert.equal(await page.locator(".pp-kicker").count(), 0, "no eyebrow over the name");
+  } finally { await close(); }
+});

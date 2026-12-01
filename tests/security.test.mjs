@@ -48,11 +48,42 @@ test("a prayer's name with markup stays text, and a javascript: source link neve
 });
 
 test("every page forbids inline event-handler attributes, plugins and <base> rewriting", () => {
-  for (const f of ["index.html", "plebania.html", "admin.html", "jogi.html"]) {
+  for (const f of ["index.html", "plebania.html", "admin.html", "jogi.html", "rolunk.html"]) {
     const html = readFileSync(path.join(ROOT, f), "utf8");
     const m = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
     assert.ok(m, `${f} has a CSP meta`);
     for (const d of ["script-src-attr 'none'", "object-src 'none'", "base-uri 'self'"]) assert.ok(m[1].includes(d), `${f}: ${d}`);
     assert.doesNotMatch(html, /\son[a-z]+\s*=\s*["']/i, `${f} has no inline on* handler attribute`);
   }
+});
+
+test("the readings table's day name and Gospel stay text; only an https igenaptar link reaches an href", async () => {
+  const context = await browser.newContext({ ...IPHONE, timezoneId: "Europe/Budapest", serviceWorkers: "block" });
+  const page = await context.newPage();
+  try {
+    const readings = [
+      { day: "2026-11-23", day_name: `Szent ${PAYLOAD}`, gospel: `Mt <b class="pwn">1</b>`, url: "javascript:window.__pwned=3" },     // Monday
+      { day: "2026-11-24", day_name: "Ünnep", gospel: "Lk 2,1-14", url: "https://evil.example/igenaptar.katolikus.hu/" },
+      { day: "2026-11-25", day_name: PAYLOAD, gospel: `Jn 1,1"><img src=x class=pwn>`, url: `https://igenaptar.katolikus.hu/nap/index.php?holnap=2026-11-25"><img src=x class=pwn onerror="window.__pwned=4` },
+    ];
+    await mockSupabase(page, { rpc: { public_data: () => DATA, track: () => null }, tables: { daily_readings: readings } });
+    await page.route(/igenaptar\.katolikus\.hu|evil\.example/, r => r.abort());
+    for (const [now, hash] of [["2026-11-23T16:40:00+01:00", ""], ["2026-11-24T16:40:00+01:00", ""], [`${today}T16:40:00+01:00`, ""], [`${today}T16:40:00+01:00`, "#t=301"]]) {
+      await page.clock.setFixedTime(new Date(now));
+      await page.goto(server.url + "/index.html" + hash);
+      await page.waitForFunction(() => document.querySelector("#i-read:not([hidden]), #d-gospel"), null, { timeout: 15000 });
+      const r = await page.evaluate(() => ({
+        injected: document.querySelectorAll("img.pwn, img[src='x'], b.pwn").length,
+        pwned: window.__pwned || 0,
+        hrefs: [...document.querySelectorAll("#i-read a, #d-gospel a")].map(a => a.getAttribute("href")),
+        lit: document.querySelector("#i-lit")?.textContent || "",
+        gospel: (document.querySelector("#i-read, #d-gospel")?.textContent || ""),
+      }));
+      assert.equal(r.injected, 0, `${now}: no element was created from the readings`);
+      assert.equal(r.pwned, 0, `${now}: nothing ran`);
+      for (const h of r.hrefs) assert.match(h, /^https:\/\/igenaptar\.katolikus\.hu\/[^"<>]*$/, `${now}: ${h}`);
+      if (now.startsWith("2026-11-23")) { assert.deepEqual(r.hrefs, [], "a javascript: link is not a link"); assert.match(r.lit, /<img src="x"/, "the day name is shown literally"); assert.match(r.gospel, /Mt <b class="pwn">1<\/b>/); }
+      if (now.startsWith("2026-11-24")) assert.deepEqual(r.hrefs, [], "another site's link is not followed");
+    }
+  } finally { await context.close(); }
 });

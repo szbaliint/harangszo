@@ -3,8 +3,9 @@
 // - user:   auth user object; null/undefined = signed out (GET /auth/v1/user answers 401).
 //           When set, the supabase-js session is seeded in localStorage before any page script runs.
 // - staff:  the signed-in user's `staff` row (shorthand for tables.staff = [staff]).
-// - tables: rows per table or view. GET returns the rows (simple `col=eq.value` filters are applied to
-//           top-level columns); `.single()` returns the first row, 406 when there is none.
+// - tables: rows per table or view. GET returns the rows (simple `col=eq.value` and gt/gte/lt/lte filters are applied
+//           to top-level columns; `order` is not); `.single()` returns the first row, 406 when there is none.
+//           A table given as a number (e.g. `daily_readings: 404`) answers every GET with that HTTP status.
 // - rpc:    handlers per RPC name, called with the parsed JSON body; their return value is the response.
 // - storage: Storage is always faked. An upload (POST/PUT /storage/v1/object/<bucket>/<path>) is kept, and its public
 //           URL (/storage/v1/object/public/<bucket>/<path>) then serves it; any other public object is a 1×1 PNG.
@@ -34,13 +35,18 @@ function parseBody(req) {
   try { return JSON.parse(raw); } catch (_) { return raw; }
 }
 
+// Simple filters on top-level columns: eq, and gt/gte/lt/lte (numbers as numbers, anything else, e.g. dates, as text).
+const CMP = { gt: c => c > 0, gte: c => c >= 0, lt: c => c < 0, lte: c => c <= 0 };
+const cmp = (a, b) => { const x = Number(a), y = Number(b); return a !== "" && b !== "" && Number.isFinite(x) && Number.isFinite(y) ? x - y : String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0; };
 function eqFilter(rows, params) {
   let out = rows;
   for (const [k, v] of params) {
     if (["select", "order", "limit", "offset", "or", "and", "on_conflict", "columns"].includes(k)) continue;
-    if (!v.startsWith("eq.")) continue;
-    const want = v.slice(3);
-    out = out.filter(r => !(k in r) || String(r[k]) === want);
+    const m = /^(eq|gt|gte|lt|lte)\.(.*)$/.exec(v);
+    if (!m) continue;
+    const [, op, want] = m;
+    out = op === "eq" ? out.filter(r => !(k in r) || String(r[k]) === want)
+      : out.filter(r => !(k in r) || r[k] == null || CMP[op](cmp(String(r[k]), want)));
   }
   return out;
 }
@@ -129,6 +135,7 @@ export async function mockSupabase(page, { user = null, staff = null, tables = {
       const prefer = headers["prefer"] || "";
       const single = /vnd\.pgrst\.object/.test(headers["accept"] || "");
       if (method === "GET" || method === "HEAD") {
+        if (typeof data[table] === "number") return route.fulfill(json(data[table], { code: "PGRST205", message: `Could not find the table 'public.${table}' in the schema cache` }));
         const rows = eqFilter(data[table] || [], url.searchParams);
         const range = { "content-range": rows.length ? `0-${rows.length - 1}/${rows.length}` : `*/0` };
         if (method === "HEAD") return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", ...range } });

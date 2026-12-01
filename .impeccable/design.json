@@ -1,0 +1,995 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T21:34:02.599Z",
+  "title": "Design System: Harangszó",
+  "extensions": {
+    "colorMeta": {
+      "board": {
+        "role": "primary",
+        "displayName": "Gate Board Navy",
+        "canonical": "#13233f",
+        "oklch": "oklch(25.8% 0.057 260.9)",
+        "tonalRamp": [
+          "#070b13",
+          "#1b2434",
+          "#324058",
+          "#4b5e7e",
+          "#6d81a3",
+          "#94a5c3",
+          "#bfcbe0",
+          "#e8effb"
+        ]
+      },
+      "board-panel": {
+        "role": "primary",
+        "displayName": "Board Panel",
+        "canonical": "#1d3257",
+        "oklch": "oklch(32.0% 0.072 261.0)",
+        "tonalRamp": [
+          "#060b15",
+          "#192438",
+          "#2e405e",
+          "#465e86",
+          "#6881ab",
+          "#90a6ca",
+          "#bccbe6",
+          "#e6effe"
+        ]
+      },
+      "on-board": {
+        "role": "primary",
+        "displayName": "On-Board White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "on-board-muted": {
+        "role": "primary",
+        "displayName": "On-Board Muted",
+        "canonical": "#a9b6cf",
+        "oklch": "oklch(77.4% 0.039 263.6)",
+        "tonalRamp": [
+          "#090b10",
+          "#1f242f",
+          "#374051",
+          "#525e74",
+          "#748198",
+          "#9aa5b9",
+          "#c3cbd9",
+          "#eaeff7"
+        ]
+      },
+      "on-board-soft": {
+        "role": "primary",
+        "displayName": "On-Board Soft",
+        "canonical": "#c9d3e6",
+        "oklch": "oklch(86.5% 0.028 263.4)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242c",
+          "#39404c",
+          "#555e6e",
+          "#778092",
+          "#9da5b4",
+          "#c5cbd5",
+          "#ebeff5"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Leave-Now Amber",
+        "canonical": "#ffb703",
+        "oklch": "oklch(82.5% 0.171 79.9)",
+        "tonalRamp": [
+          "#170700",
+          "#3b1b00",
+          "#643200",
+          "#8e4c00",
+          "#b47000",
+          "#d29920",
+          "#ecc481",
+          "#ffebc6"
+        ]
+      },
+      "on-amber": {
+        "role": "secondary",
+        "displayName": "Text on Amber",
+        "canonical": "#3a2a00",
+        "oklch": "oklch(29.6% 0.061 86.2)",
+        "tonalRamp": [
+          "#0f0b03",
+          "#2b2310",
+          "#4b3e20",
+          "#6d5b34",
+          "#907e56",
+          "#b3a381",
+          "#d4c9b2",
+          "#f4eee0"
+        ]
+      },
+      "amber-ink": {
+        "role": "secondary",
+        "displayName": "Navy Ink on Amber",
+        "canonical": "#14213d",
+        "oklch": "oklch(25.2% 0.056 264.0)",
+        "tonalRamp": [
+          "#070b13",
+          "#1c2434",
+          "#344058",
+          "#4d5d7e",
+          "#6f80a3",
+          "#96a5c3",
+          "#c0cbe0",
+          "#e8effb"
+        ]
+      },
+      "amber-meta": {
+        "role": "secondary",
+        "displayName": "Amber Meta",
+        "canonical": "#4d3800",
+        "oklch": "oklch(35.5% 0.073 85.0)",
+        "tonalRamp": [
+          "#100a02",
+          "#2d220a",
+          "#4e3d18",
+          "#705a29",
+          "#947d4c",
+          "#b6a27a",
+          "#d7c9ad",
+          "#f6eedd"
+        ]
+      },
+      "amber-status": {
+        "role": "secondary",
+        "displayName": "Amber Status",
+        "canonical": "#5a3f00",
+        "oklch": "oklch(38.8% 0.080 81.1)",
+        "tonalRamp": [
+          "#110a01",
+          "#2f2107",
+          "#513c12",
+          "#755822",
+          "#997b46",
+          "#baa175",
+          "#dac8aa",
+          "#f7eddc"
+        ]
+      },
+      "amber-photo-ground": {
+        "role": "secondary",
+        "displayName": "Amber Photo Ground",
+        "canonical": "#e0a200",
+        "oklch": "oklch(75.2% 0.155 81.0)",
+        "tonalRamp": [
+          "#150800",
+          "#391d00",
+          "#603400",
+          "#894f00",
+          "#ae7300",
+          "#cd9b37",
+          "#e8c588",
+          "#ffecca"
+        ]
+      },
+      "flash": {
+        "role": "secondary",
+        "displayName": "Held Amber",
+        "canonical": "#fff1c7",
+        "oklch": "oklch(95.9% 0.056 91.8)",
+        "tonalRamp": [
+          "#0e0b04",
+          "#2a2411",
+          "#483f23",
+          "#695d37",
+          "#8c8059",
+          "#afa484",
+          "#d2cab4",
+          "#f3eee1"
+        ]
+      },
+      "now-red": {
+        "role": "tertiary",
+        "displayName": "Going-On Red",
+        "canonical": "#d33a2c",
+        "oklch": "oklch(57.7% 0.192 29.5)",
+        "tonalRamp": [
+          "#1f0000",
+          "#4c0000",
+          "#7e0000",
+          "#b00b04",
+          "#db4233",
+          "#f87968",
+          "#ffb0a1",
+          "#ffe0d7"
+        ]
+      },
+      "on-now": {
+        "role": "tertiary",
+        "displayName": "Text on Red",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Timetable Ink",
+        "canonical": "#14213d",
+        "oklch": "oklch(25.2% 0.056 264.0)",
+        "tonalRamp": [
+          "#070b13",
+          "#1c2434",
+          "#344058",
+          "#4d5d7e",
+          "#6f80a3",
+          "#96a5c3",
+          "#c0cbe0",
+          "#e8effb"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Status Grey",
+        "canonical": "#5d6779",
+        "oklch": "oklch(51.2% 0.031 262.2)",
+        "tonalRamp": [
+          "#090b0f",
+          "#1f242d",
+          "#39404d",
+          "#545e70",
+          "#768193",
+          "#9ca5b5",
+          "#c4cbd6",
+          "#ebeff5"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Quiet Grey",
+        "canonical": "#6b7488",
+        "oklch": "oklch(55.9% 0.033 266.2)",
+        "tonalRamp": [
+          "#090b10",
+          "#20242d",
+          "#39404e",
+          "#555e71",
+          "#778095",
+          "#9da5b6",
+          "#c5cbd7",
+          "#ebeef6"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "White Rows",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "Pressed Panel",
+        "canonical": "#f1f3f7",
+        "oklch": "oklch(96.4% 0.006 264.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232426",
+          "#3e4042",
+          "#5c5e61",
+          "#7e8084",
+          "#a3a4a8",
+          "#c9cacd",
+          "#eeeef0"
+        ]
+      },
+      "chip": {
+        "role": "neutral",
+        "displayName": "Resting Chip",
+        "canonical": "#eef1f6",
+        "oklch": "oklch(95.7% 0.007 260.7)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232426",
+          "#3e4043",
+          "#5b5e62",
+          "#7e8085",
+          "#a2a5a8",
+          "#c9cacd",
+          "#edeef0"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e6e9ef",
+        "oklch": "oklch(93.3% 0.009 264.5)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232426",
+          "#3e4044",
+          "#5b5e63",
+          "#7e8086",
+          "#a2a5a9",
+          "#c9cace",
+          "#edeef0"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Field Stroke",
+        "canonical": "#cfd5df",
+        "oklch": "oklch(87.1% 0.015 260.7)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222428",
+          "#3c4046",
+          "#595e66",
+          "#7b818a",
+          "#a0a5ad",
+          "#c7cbd0",
+          "#edeef2"
+        ]
+      },
+      "land": {
+        "role": "neutral",
+        "displayName": "Grey Map Land",
+        "canonical": "#e9ecf1",
+        "oklch": "oklch(94.2% 0.007 260.7)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232426",
+          "#3e4043",
+          "#5b5e62",
+          "#7e8085",
+          "#a2a5a8",
+          "#c9cacd",
+          "#edeef0"
+        ]
+      },
+      "water": {
+        "role": "neutral",
+        "displayName": "Grey Map Water",
+        "canonical": "#d3dae4",
+        "oklch": "oklch(88.6% 0.016 257.2)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#212428",
+          "#3c4047",
+          "#585e67",
+          "#7a818a",
+          "#a0a5ad",
+          "#c7cbd0",
+          "#eceff2"
+        ]
+      },
+      "location-blue": {
+        "role": "neutral",
+        "displayName": "Location Blue",
+        "canonical": "#1a73e8",
+        "oklch": "oklch(57.4% 0.195 257.9)",
+        "tonalRamp": [
+          "#000925",
+          "#002057",
+          "#003990",
+          "#0055c8",
+          "#257bf1",
+          "#61a4ff",
+          "#9ecdff",
+          "#d5f1ff"
+        ]
+      },
+      "dark-bg": {
+        "role": "neutral",
+        "displayName": "Night bg",
+        "canonical": "#0b1322",
+        "oklch": "oklch(18.7% 0.033 262.3)",
+        "tonalRamp": [
+          "#090b10",
+          "#1f242d",
+          "#38404e",
+          "#545e71",
+          "#768195",
+          "#9ba5b6",
+          "#c4cbd7",
+          "#ebeff6"
+        ],
+        "mode": "dark"
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Night surface",
+        "canonical": "#111c30",
+        "oklch": "oklch(22.7% 0.042 261.7)",
+        "tonalRamp": [
+          "#080b11",
+          "#1e2430",
+          "#364052",
+          "#505e76",
+          "#72819a",
+          "#99a5bb",
+          "#c2cbdb",
+          "#e9eff8"
+        ],
+        "mode": "dark"
+      },
+      "dark-sunken": {
+        "role": "neutral",
+        "displayName": "Night sunken",
+        "canonical": "#17233a",
+        "oklch": "oklch(25.8% 0.047 262.6)",
+        "tonalRamp": [
+          "#080b12",
+          "#1d2431",
+          "#354054",
+          "#4f5e79",
+          "#71819d",
+          "#98a5be",
+          "#c1cbdc",
+          "#e9eff9"
+        ],
+        "mode": "dark"
+      },
+      "dark-chip": {
+        "role": "neutral",
+        "displayName": "Night chip",
+        "canonical": "#1b2840",
+        "oklch": "oklch(27.8% 0.048 262.0)",
+        "tonalRamp": [
+          "#080b12",
+          "#1d2431",
+          "#354055",
+          "#4f5e79",
+          "#71819e",
+          "#97a5be",
+          "#c1cbdd",
+          "#e9eff9"
+        ],
+        "mode": "dark"
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "Night line",
+        "canonical": "#1f2c45",
+        "oklch": "oklch(29.4% 0.049 262.7)",
+        "tonalRamp": [
+          "#080b12",
+          "#1d2432",
+          "#354055",
+          "#4f5e7a",
+          "#71819e",
+          "#97a5bf",
+          "#c1cbdd",
+          "#e9eff9"
+        ],
+        "mode": "dark"
+      },
+      "dark-border": {
+        "role": "neutral",
+        "displayName": "Night border",
+        "canonical": "#33425f",
+        "oklch": "oklch(37.9% 0.054 263.0)",
+        "tonalRamp": [
+          "#080b12",
+          "#1c2433",
+          "#344057",
+          "#4e5e7c",
+          "#6f81a1",
+          "#96a5c1",
+          "#c0cbdf",
+          "#e8effa"
+        ],
+        "mode": "dark"
+      },
+      "dark-board-panel": {
+        "role": "neutral",
+        "displayName": "Night board panel",
+        "canonical": "#22385f",
+        "oklch": "oklch(34.3% 0.074 261.1)",
+        "tonalRamp": [
+          "#060b15",
+          "#182438",
+          "#2e405f",
+          "#465e88",
+          "#6781ad",
+          "#8fa6cc",
+          "#bccbe6",
+          "#e6efff"
+        ],
+        "mode": "dark"
+      },
+      "dark-seg-on": {
+        "role": "neutral",
+        "displayName": "Night seg on",
+        "canonical": "#2b3e63",
+        "oklch": "oklch(36.6% 0.069 262.8)",
+        "tonalRamp": [
+          "#070b14",
+          "#1a2437",
+          "#303f5d",
+          "#495d85",
+          "#6a80aa",
+          "#92a5c9",
+          "#bdcbe5",
+          "#e7effe"
+        ],
+        "mode": "dark"
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Night ink",
+        "canonical": "#e9eef7",
+        "oklch": "oklch(94.8% 0.013 262.4)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#222428",
+          "#3d4046",
+          "#5a5e65",
+          "#7c8088",
+          "#a1a5ac",
+          "#c8cbcf",
+          "#edeef1"
+        ],
+        "mode": "dark"
+      },
+      "dark-ink-2": {
+        "role": "neutral",
+        "displayName": "Night ink 2",
+        "canonical": "#a3aec2",
+        "oklch": "oklch(74.9% 0.031 262.5)",
+        "tonalRamp": [
+          "#090b0f",
+          "#1f242d",
+          "#39404d",
+          "#545e70",
+          "#768194",
+          "#9ca5b5",
+          "#c4cbd6",
+          "#ebeff5"
+        ],
+        "mode": "dark"
+      },
+      "dark-ink-3": {
+        "role": "neutral",
+        "displayName": "Night ink 3",
+        "canonical": "#8d99af",
+        "oklch": "oklch(68.1% 0.035 262.6)",
+        "tonalRamp": [
+          "#090b10",
+          "#1f242e",
+          "#38404f",
+          "#535e72",
+          "#758196",
+          "#9ba5b7",
+          "#c4cbd8",
+          "#eaeff6"
+        ],
+        "mode": "dark"
+      },
+      "dark-flash": {
+        "role": "neutral",
+        "displayName": "Night flash",
+        "canonical": "#3a2f12",
+        "oklch": "oklch(31.0% 0.047 88.7)",
+        "tonalRamp": [
+          "#0e0b05",
+          "#292315",
+          "#483f28",
+          "#685c3f",
+          "#8c7f60",
+          "#aea489",
+          "#d1cab8",
+          "#f2eee3"
+        ],
+        "mode": "dark"
+      },
+      "dark-error": {
+        "role": "tertiary",
+        "displayName": "Night error",
+        "canonical": "#ff7a6e",
+        "oklch": "oklch(73.2% 0.164 27.1)",
+        "tonalRamp": [
+          "#1d0202",
+          "#470908",
+          "#761513",
+          "#a72724",
+          "#d05047",
+          "#ee8175",
+          "#ffb4aa",
+          "#ffe2dc"
+        ],
+        "mode": "dark"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Board Title",
+        "purpose": "The board's title: Indulások, the portal's church or screen title, the admin's church name."
+      },
+      "pass-time": {
+        "displayName": "Pass Time",
+        "purpose": "The pass's departure time; 28px on the map's mini pass."
+      },
+      "hero-time": {
+        "displayName": "Hero Time",
+        "purpose": "The next time in the parish portal's live preview."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The church's name on its page, sheet titles, event date numerals."
+      },
+      "board-time": {
+        "displayName": "Board Time",
+        "purpose": "The time column of a board row; 17px in day lists and pass fields."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Fold summaries, empty-state and section headings."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Buttons, segments, tabs; 14px for field labels and board buttons."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and field values."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Kinds, walk, addresses, the header's day line; joined with \" · \"."
+      },
+      "chip": {
+        "displayName": "Chip",
+        "purpose": "Status chips and counts."
+      },
+      "label": {
+        "displayName": "Column Label",
+        "purpose": "Uppercase board column and pass field labels; never over a heading."
+      }
+    },
+    "fonts": [
+      {
+        "family": "Overpass",
+        "source": "self-hosted fonts/overpass-latin.woff2 + fonts/overpass-latin-ext.woff2 (variable 100–900, OFL)",
+        "weightsUsed": [
+          400,
+          600,
+          700,
+          800
+        ],
+        "note": "periodcentered re-classed from mark to base glyph (fontTools) so \" · \" keeps its width; index.html preloads latin; sw.js caches both (FONT_CACHE harangszo-fonts-2)."
+      }
+    ],
+    "shadows": [
+      {
+        "name": "lift",
+        "value": "0 6px 20px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .1)",
+        "dark": "0 8px 24px rgb(0 0 0 / .5), 0 1px 3px rgb(0 0 0 / .4)",
+        "purpose": "Floating things: map search, map controls, mini pass, the church page's pass, centred sheets, toasts, offline note, save bar."
+      },
+      {
+        "name": "rest",
+        "value": "0 1px 3px rgb(0 0 0 / .16)",
+        "purpose": "The pressed segment's tile, the toggle knob."
+      },
+      {
+        "name": "sep",
+        "value": "0 -2px 8px rgb(0 0 0 / .06)",
+        "dark": "0 -2px 8px rgb(0 0 0 / .4)",
+        "purpose": "Top edge of a phone bottom sheet."
+      },
+      {
+        "name": "pin",
+        "value": "0 2px 6px rgb(0 0 0 / .22)",
+        "purpose": "Map time labels and cluster circles."
+      },
+      {
+        "name": "focus",
+        "value": "outline: 2px solid ink, offset 2px; amber on the board; fields: ink border + 0 0 0 1px ink; board search: 3px amber outline",
+        "purpose": "Keyboard focus."
+      }
+    ],
+    "motion": [
+      {
+        "name": "spring",
+        "value": "linear(0, .01 2%, .037 4%, .075 6%, .122 8%, .173 10%, .255 13%, .337 16%, .442 20%, .559 25%, .657 30%, .751 36%, .832 43%, .888 50%, .939 60%, .967 70%, .985 82%, 1)",
+        "fallback": "cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Critically damped spring, no overshoot: page push/pop, FLIP rerank, sheets, toggles, chevrons, press release."
+      },
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Colour and opacity transitions, arrive(), the row flash."
+      },
+      {
+        "name": "dur",
+        "value": "350ms",
+        "purpose": "Church page enter/leave (100% from the right on phones, 32px + fade on desktop), FLIP rerank, sheets."
+      },
+      {
+        "name": "tab-crossfade",
+        "value": "150ms",
+        "purpose": "Tab switches; also the whole reduced-motion vocabulary (150ms linear cross-fades)."
+      },
+      {
+        "name": "arrive-pass",
+        "value": "220ms, translateY(8px) + fade",
+        "purpose": "A new pass (its sig changed), not the minute's update."
+      },
+      {
+        "name": "day-slide",
+        "value": "200ms, translateX(±12px) + fade",
+        "purpose": "A tapped day's times, from the side of travel."
+      },
+      {
+        "name": "fold",
+        "value": "250ms block-size",
+        "purpose": "ui-fold glide where ::details-content and interpolate-size exist."
+      },
+      {
+        "name": "overlay-in",
+        "value": "220ms, translateY(16px) save bar / 10px toast",
+        "purpose": "Save bar and toast entrance."
+      },
+      {
+        "name": "row-flash",
+        "value": "1.1s amber → held amber",
+        "purpose": "A board row whose status changed; held until the next tap or key."
+      },
+      {
+        "name": "settle",
+        "value": "600ms colour fade",
+        "purpose": "Saved changes letting go of their amber (.chg-out)."
+      },
+      {
+        "name": "press",
+        "value": "scale .92–.985, 0s in, 250ms spring out",
+        "purpose": "Press feedback on pointer-down."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "150ms linear cross-fades only",
+        "purpose": "No transforms, no flash, no fold glide, no settle fade."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "savebar-compact",
+        "value": "max-width: 459.98px"
+      },
+      {
+        "name": "sheet-centred",
+        "value": "min-width: 640px"
+      },
+      {
+        "name": "desktop-column",
+        "value": "min-width: 900px",
+        "note": "420px column left, map right, tabs in a 64px navy bar"
+      },
+      {
+        "name": "portal-wide",
+        "value": "min-width: 980px",
+        "note": "portal tabs in the header, 340px sticky preview"
+      },
+      {
+        "name": "week-board-wide",
+        "value": "container min-width: 520px"
+      }
+    ],
+    "mapLayering": [
+      "grey dots and grey labels",
+      "cluster circles",
+      "navy time labels",
+      "the selected church",
+      "the visitor's dot",
+      "the pass's church (amber, top)"
+    ],
+    "icons": {
+      "grid": "24px",
+      "stroke": 1.9,
+      "caps": "round",
+      "color": "currentColor",
+      "sizes": {
+        "tabBar": 24,
+        "tile": 22,
+        "boardButton": 18
+      },
+      "appIcon": "white church bell on #13233f (icons/bell.svg)"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Navy pill, the one primary action (Mentés, Útvonal on white).",
+      "html": "<button class=\"ds-btn-primary\">Mentés</button>",
+      "css": ":host{--board:#13233f;--board-2:#1d3257;--amber:#ffb703;--on-amber:#3a2a00;--now:#d33a2c;--ink:#14213d;--ink-2:#5d6779;--ink-3:#6b7488;--surface:#fff;--sunken:#f1f3f7;--chip:#eef1f6;--line:#e6e9ef;--border:#cfd5df;--flash:#fff1c7;--spring:cubic-bezier(.2,.8,.2,1);--f:Overpass,system-ui,sans-serif} .ds-btn-primary{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid var(--ink);border-radius:22px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;cursor:pointer;transition:background-color .15s var(--spring),transform .25s var(--spring)} .ds-btn-primary:active{background:var(--ink-2);border-color:var(--ink-2);transform:scale(.97);transition-duration:0s} .ds-btn-primary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined white pill for the second action.",
+      "html": "<button class=\"ds-btn-sec\">Megnyitás a térképen</button>",
+      "css": ":host{--board:#13233f;--board-2:#1d3257;--amber:#ffb703;--on-amber:#3a2a00;--now:#d33a2c;--ink:#14213d;--ink-2:#5d6779;--ink-3:#6b7488;--surface:#fff;--sunken:#f1f3f7;--chip:#eef1f6;--line:#e6e9ef;--border:#cfd5df;--flash:#fff1c7;--spring:cubic-bezier(.2,.8,.2,1);--f:Overpass,system-ui,sans-serif} .ds-btn-sec{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--border);border-radius:22px;background:var(--surface);color:var(--ink);font-weight:700;font-size:15px;cursor:pointer;transition:border-color .15s var(--spring),background-color .15s} .ds-btn-sec:hover{border-color:var(--ink-3)} .ds-btn-sec:active{background:var(--sunken)} .ds-btn-sec:focus-visible{outline:2px solid var(--ink);outline-offset:2px}"
+    },
+    {
+      "name": "Status Chips",
+      "kind": "chip",
+      "refersTo": "chip-now",
+      "description": "Board status: red only while going on, amber only for leave now from your own position, grey at rest.",
+      "html": "<span class=\"ds-chip ds-now\">most tart</span> <span class=\"ds-chip ds-go\">indulj 17:53</span> <span class=\"ds-chip ds-ok\">12 perc</span>",
+      "css": ":host{--board:#13233f;--board-2:#1d3257;--amber:#ffb703;--on-amber:#3a2a00;--now:#d33a2c;--ink:#14213d;--ink-2:#5d6779;--ink-3:#6b7488;--surface:#fff;--sunken:#f1f3f7;--chip:#eef1f6;--line:#e6e9ef;--border:#cfd5df;--flash:#fff1c7;--spring:cubic-bezier(.2,.8,.2,1);--f:Overpass,system-ui,sans-serif} .ds-chip{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;display:inline-grid;place-items:center;height:26px;padding:0 9px;border-radius:13px;font-weight:800;font-size:12px;white-space:nowrap} .ds-now{background:var(--now);color:#fff} .ds-go{background:var(--amber);color:var(--on-amber)} .ds-ok{background:var(--chip);color:var(--ink-2)}"
+    },
+    {
+      "name": "Segmented Control on the Board",
+      "kind": "nav",
+      "refersTo": "segmented",
+      "description": "Mind / Mise / Gyónás in the navy header; the pressed segment a white tile.",
+      "html": "<div class=\"ds-board\"><div class=\"ds-seg\"><button aria-pressed=\"true\">Mind</button><button aria-pressed=\"false\">Mise</button><button aria-pressed=\"false\">Gyónás</button></div></div>",
+      "css": ":host{--board:#13233f;--board-2:#1d3257;--amber:#ffb703;--on-amber:#3a2a00;--now:#d33a2c;--ink:#14213d;--ink-2:#5d6779;--ink-3:#6b7488;--surface:#fff;--sunken:#f1f3f7;--chip:#eef1f6;--line:#e6e9ef;--border:#cfd5df;--flash:#fff1c7;--spring:cubic-bezier(.2,.8,.2,1);--f:Overpass,system-ui,sans-serif} .ds-board{background:var(--board);padding:16px} .ds-seg{display:flex;padding:3px;border-radius:12px;background:var(--board-2)} .ds-seg button{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;color:#c9d3e6;font-weight:700;font-size:15px;cursor:pointer;transition:background-color .2s var(--spring),color .2s var(--spring)} .ds-seg button[aria-pressed=\"true\"]{background:#fff;color:var(--ink)} .ds-seg button:active{transform:scale(.97)} .ds-seg button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "White field, 12px radius, ink focus ring.",
+      "html": "<label class=\"ds-field\"><span>Templom neve</span><input value=\"Szent Anna-templom\"><small>Ahogy a hívek ismerik.</small></label>",
+      "css": ":host{--board:#13233f;--board-2:#1d3257;--amber:#ffb703;--on-amber:#3a2a00;--now:#d33a2c;--ink:#14213d;--ink-2:#5d6779;--ink-3:#6b7488;--surface:#fff;--sunken:#f1f3f7;--chip:#eef1f6;--line:#e6e9ef;--border:#cfd5df;--flash:#fff1c7;--spring:cubic-bezier(.2,.8,.2,1);--f:Overpass,system-ui,sans-serif} .ds-field{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;display:grid;gap:6px} .ds-field span{font-weight:700;font-size:14px;color:var(--ink)} .ds-field input{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;min-height:44px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--ink);font-size:15px;font-weight:400;transition:border-color .15s} .ds-field input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)} .ds-field small{font-size:13px;color:var(--ink-2)}"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "tab",
+      "description": "Phone tab bar: line icons over 12px labels, the current one in ink.",
+      "html": "<nav class=\"ds-tabs\"><button aria-pressed=\"true\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 6h16M4 12h16M4 18h10\"/></svg>Indulások</button><button aria-pressed=\"false\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14\"/></svg>Térkép</button><button aria-pressed=\"false\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg>Keresés</button><button aria-pressed=\"false\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3h12v18l-6-5-6 5z\"/></svg>Mentett</button></nav>",
+      "css": ":host{--board:#13233f;--board-2:#1d3257;--amber:#ffb703;--on-amber:#3a2a00;--now:#d33a2c;--ink:#14213d;--ink-2:#5d6779;--ink-3:#6b7488;--surface:#fff;--sunken:#f1f3f7;--chip:#eef1f6;--line:#e6e9ef;--border:#cfd5df;--flash:#fff1c7;--spring:cubic-bezier(.2,.8,.2,1);--f:Overpass,system-ui,sans-serif} .ds-tabs{display:flex;height:60px;padding:0 8px;border-top:1px solid var(--line);background:#fff} .ds-tabs button{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;background:none;color:var(--ink-3);font-weight:700;font-size:12px;cursor:pointer} .ds-tabs svg{width:24px;height:24px;transition:transform .2s var(--spring)} .ds-tabs button[aria-pressed=\"true\"]{color:var(--ink)} .ds-tabs button:active svg{transform:scale(.9);transition-duration:0s} .ds-tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}"
+    },
+    {
+      "name": "The Pass",
+      "kind": "card",
+      "refersTo": "pass-go",
+      "description": "The Mass to leave for now: a ticket with the real photo, a notched tear line, the time and Útvonal. Amber only from the visitor's own position; navy otherwise.",
+      "html": "<article class=\"ds-pass\"><div class=\"ds-ph\"><span class=\"ds-credit\">Fotó: szerző · CC BY-SA 4.0 · Wikimedia Commons</span></div><div class=\"ds-perf\"></div><div class=\"ds-body\"><p class=\"ds-st\">Indulj 17:58</p><p class=\"ds-t\">18:00</p><a class=\"ds-go\" href=\"#\">Útvonal</a><p class=\"ds-name\">Árpád-házi Szent Erzsébet-templom</p><p class=\"ds-meta\">szentmise · 140 m · 2 perc gyalog</p></div></article>",
+      "css": ":host{--board:#13233f;--board-2:#1d3257;--amber:#ffb703;--on-amber:#3a2a00;--now:#d33a2c;--ink:#14213d;--ink-2:#5d6779;--ink-3:#6b7488;--surface:#fff;--sunken:#f1f3f7;--chip:#eef1f6;--line:#e6e9ef;--border:#cfd5df;--flash:#fff1c7;--spring:cubic-bezier(.2,.8,.2,1);--f:Overpass,system-ui,sans-serif} .ds-pass{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;position:relative;max-width:360px;border-radius:18px;background:var(--amber);color:var(--ink);overflow:hidden;transition:transform .3s var(--spring)} .ds-pass:active{transform:scale(.985)} .ds-ph{position:relative;height:128px;background:linear-gradient(160deg,#7fa7d9,#e0a200)} .ds-credit{position:absolute;right:0;bottom:0;padding:3px 20px 3px 8px;border-top-left-radius:8px;background:rgb(10 18 34/.62);color:#fff;font-weight:600;font-size:11px} .ds-perf{position:relative;height:0;margin:0 18px;border-top:2px dashed rgb(20 33 61/.3)} .ds-perf::before,.ds-perf::after{content:\"\";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:#fff} .ds-perf::before{left:-29px} .ds-perf::after{right:-29px} .ds-body{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:16px 18px 17px} .ds-body p{margin:0} .ds-st{font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a3f00} .ds-t{font-weight:800;font-size:34px;line-height:1;letter-spacing:-.02em} .ds-go{grid-row:1/3;grid-column:2;align-self:center;display:inline-grid;place-items:center;height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:#fff;font-weight:800;font-size:15px;text-decoration:none} .ds-go:focus-visible{outline:2px solid var(--ink);outline-offset:2px} .ds-name{grid-column:1/-1;margin-top:8px!important;font-weight:800;font-size:18px;line-height:1.2} .ds-meta{grid-column:1/-1;margin-top:3px!important;font-weight:600;font-size:14px;color:#4d3800}"
+    },
+    {
+      "name": "Board Rows",
+      "kind": "custom",
+      "refersTo": "board-row",
+      "description": "The departure board: column labels, then time | church + kind | walk | status; a changed row held in pale amber.",
+      "html": "<div class=\"ds-cols\"><span>Idő</span><span>Templom</span><span>Séta</span><span>Állapot</span></div><ul class=\"ds-rows\"><li><button class=\"ds-row\"><b>16:30</b><span><strong>Szent Anna-templom</strong><small>gyónás 18:15-ig</small></span><i>1 p</i><em class=\"ds-c ds-now\">most tart</em></button></li><li class=\"ds-changed\"><button class=\"ds-row\"><b>18:00</b><span><strong>Mátyás-templom</strong><small>szentmise</small></span><i>7 p</i><em class=\"ds-c ds-go\">indulj 17:53</em></button></li><li><button class=\"ds-row\"><b>18:45</b><span><strong>Krisztinavárosi Havas Boldogasszony</strong><small>szentmise</small></span><i>15 p</i><em class=\"ds-c ds-ok\">57 perc</em></button></li></ul>",
+      "css": ":host{--board:#13233f;--board-2:#1d3257;--amber:#ffb703;--on-amber:#3a2a00;--now:#d33a2c;--ink:#14213d;--ink-2:#5d6779;--ink-3:#6b7488;--surface:#fff;--sunken:#f1f3f7;--chip:#eef1f6;--line:#e6e9ef;--border:#cfd5df;--flash:#fff1c7;--spring:cubic-bezier(.2,.8,.2,1);--f:Overpass,system-ui,sans-serif} .ds-cols,.ds-row{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;display:grid;grid-template-columns:56px minmax(0,1fr) 36px 86px;gap:8px} .ds-cols{padding:0 20px 6px;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)} .ds-cols>:last-child{text-align:right} .ds-rows{margin:0;padding:0;list-style:none} .ds-rows>li{padding:0 20px;transition:background-color .6s var(--spring)} .ds-rows>li:has(.ds-row:active){background:var(--sunken);transition-duration:0s} .ds-changed{background:var(--flash)} .ds-row{align-items:center;width:100%;min-height:56px;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer} .ds-row:focus-visible{outline:2px solid var(--ink);outline-offset:-2px} .ds-row b{font-weight:800;font-size:18px} .ds-row strong{display:block;font-weight:700;font-size:15px} .ds-row small{display:block;margin-top:2px;font-weight:600;font-size:13px;color:var(--ink-2)} .ds-row i{font-style:normal;font-weight:600;font-size:14px;color:var(--ink-2)} .ds-c{justify-self:end;display:inline-grid;place-items:center;height:26px;padding:0 9px;border-radius:13px;font-style:normal;font-weight:800;font-size:12px;white-space:nowrap} .ds-now{background:var(--now);color:#fff} .ds-go{background:var(--amber);color:var(--on-amber)} .ds-ok{background:var(--chip);color:var(--ink-2)}"
+    },
+    {
+      "name": "Week Board with Unsaved Change",
+      "kind": "custom",
+      "refersTo": "board-row-changed",
+      "description": "The editors' timetable: a changed day row pale amber, the changed time solid amber.",
+      "html": "<div class=\"ds-wk\"><div class=\"ds-wc\"><span>Nap</span><span>Időpontok</span></div><div class=\"ds-wd\"><p>Hétfő</p><div><button><b>07:00</b> mise</button><button><b>18:00</b> mise</button><button class=\"ds-add\">+ időpont</button></div></div><div class=\"ds-wd ds-chg\"><p>Kedd</p><div><button><b>07:00</b> mise</button><button class=\"ds-chg\"><b>19:30</b> mise</button><button class=\"ds-add\">+ időpont</button></div></div></div>",
+      "css": ":host{--board:#13233f;--board-2:#1d3257;--amber:#ffb703;--on-amber:#3a2a00;--now:#d33a2c;--ink:#14213d;--ink-2:#5d6779;--ink-3:#6b7488;--surface:#fff;--sunken:#f1f3f7;--chip:#eef1f6;--line:#e6e9ef;--border:#cfd5df;--flash:#fff1c7;--spring:cubic-bezier(.2,.8,.2,1);--f:Overpass,system-ui,sans-serif} .ds-wk{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;display:grid} .ds-wc,.ds-wd{display:grid;grid-template-columns:110px 1fr;column-gap:12px;padding:0 10px} .ds-wc{padding-bottom:6px;border-bottom:1px solid var(--line);font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)} .ds-wd{align-items:baseline;padding-top:7px;padding-bottom:7px;border-bottom:1px solid var(--line)} .ds-wd.ds-chg{background:var(--flash)} .ds-wd p{margin:0;font-weight:700;font-size:15px;color:var(--ink-2)} .ds-wd div{display:flex;flex-wrap:wrap;gap:14px 10px} .ds-wd button{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;display:inline-flex;gap:6px;margin-left:-8px;padding:5px 8px;border:0;border-radius:8px;background:none;color:var(--ink-2);font-weight:600;font-size:15px;line-height:20px;cursor:pointer;transition:background-color .15s} .ds-wd button b{font-weight:800;color:var(--ink)} .ds-wd button:hover,.ds-wd button:focus-visible{background:var(--sunken)} .ds-wd button.ds-chg{background:var(--amber);color:var(--on-amber)} .ds-wd button.ds-chg b{color:var(--on-amber)} .ds-add{font-size:13px!important;font-weight:700!important}"
+    },
+    {
+      "name": "Save Bar",
+      "kind": "custom",
+      "refersTo": "savebar",
+      "description": "Unsaved changes are amber: the bar with the navy Mentés; red with the reason when a save fails.",
+      "html": "<div class=\"ds-save\"><span>2 nem mentett változás</span><button>Mentés</button></div>",
+      "css": ":host{--board:#13233f;--board-2:#1d3257;--amber:#ffb703;--on-amber:#3a2a00;--now:#d33a2c;--ink:#14213d;--ink-2:#5d6779;--ink-3:#6b7488;--surface:#fff;--sunken:#f1f3f7;--chip:#eef1f6;--line:#e6e9ef;--border:#cfd5df;--flash:#fff1c7;--spring:cubic-bezier(.2,.8,.2,1);--f:Overpass,system-ui,sans-serif} .ds-save{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px;max-width:620px;padding:8px 8px 8px 18px;border-radius:18px;background:var(--amber);color:var(--on-amber);font-weight:700;font-size:15px;box-shadow:0 6px 20px rgb(0 0 0/.14),0 1px 3px rgb(0 0 0/.1)} .ds-save span{flex:1} .ds-save button{font-family:var(--f,Overpass,system-ui,sans-serif);font-variant-numeric:tabular-nums;min-width:96px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#14213d;color:#fff;font-weight:800;font-size:15px;cursor:pointer} .ds-save button:active{background:#2b3e63} .ds-save button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Departure Board",
+    "overview": "Harangszó treats nearby Masses and confessions as departures. Every surface is a gate board: a navy board carrying the title, the day and the controls, over white rows of times ranked by when they start. The chosen Mass is a pass, a ticket-shaped card with the church's real photo above a tear line. The world borrows the vernacular of station boards and boarding passes, not the vocabulary of piety: the church is present through its own photograph, the liturgical day line and the honesty of each time's source, never through ornament.\n\nThe system is calm and dense in the way a timetable is dense: one family (Overpass, a highway-signage grotesk), heavy tabular times, small uppercase column labels, hairline rows, greys for everything at rest. Colour is rationed to meaning. One amber says \"leave now\" or \"this changed, look\"; one red says \"going on now\" or \"something failed\". Everything else is navy, white and grey, so that the two signals are unmissable in sunlight and in a dark church.\n\nThe same world reaches every page: the public app (Indulások, Térkép, Keresés, Mentett, the church page), the parish portal, the admin and the legal page all put a navy board (header or rail) over a white work area of board-style lists. In the editors the amber means \"changed and not yet saved\" and is held until the save, then lets go.",
+    "keyCharacteristics": [
+      "Navy board over white rows; dark mode is the board at night (navy-black ground) with the same amber and red.",
+      "One amber, one red, both carrying a single meaning each; greys for status at rest.",
+      "Overpass only, self-hosted, tabular figures everywhere, four weights (400, 600, 700, 800).",
+      "The pass: an 18px ticket card with a real photo, a dashed tear line with notches, labelled fields.",
+      "Board rows: time | church + kind | walk | status chip, reranked in place by FLIP as minutes pass.",
+      "Pills for buttons and status chips, 12px for fields and segmented controls, 18px for cards and sheets.",
+      "Motion on a critically damped spring; press feedback on pointer-down; reduced motion is cross-fades only."
+    ],
+    "rules": [
+      {
+        "name": "The One Amber Rule",
+        "body": "Amber means \"leave now\" or \"this changed\", nothing else. On the public app it appears for \"leave now\" only when the distance is measured from the visitor's own position; from a chosen town the pass is navy and says \"Következő\".",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means Now Rule",
+        "body": "Red is for something going on at this moment (\"most tart\") and for errors. Never for emphasis, never for a kind of service.",
+        "section": "colors"
+      },
+      {
+        "name": "The Kinds Are Words Rule",
+        "body": "Mass, confession and adoration are told apart by their word, never by colour. Shared tokens that once carried kind colours resolve to ink and grey.",
+        "section": "colors"
+      },
+      {
+        "name": "The Four Weights Rule",
+        "body": "400 running text, 600 meta, 700 labels and controls, 800 times, names and headings. No other weight on any page, and no synthesized weights (tests/helpers/type-check.mjs checks every element).",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every figure is tabular, forced on every element, so times and distances line up in columns and do not jitter when they tick.",
+        "section": "typography"
+      },
+      {
+        "name": "The Labels Are Columns Rule",
+        "body": "Small uppercase text names a column or a field of data. It never sits over a heading as a category tag. The one line above the pass's time is its live status (\"Indulj 17:58\", \"Következő\", \"Most tart\"), the pass's own status field.",
+        "section": "typography"
+      },
+      {
+        "name": "The Floating-Only Rule",
+        "body": "A shadow means \"this floats over something else\". Rows, cards in a list and the pass on the board stay flat.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do put every surface's identity on a navy board (header, band or rail) over white rows with hairline separators.",
+      "Do keep amber for \"leave now\" (from the visitor's own position only) and for changed or unsaved things, with dark text on it.",
+      "Do keep red for \"most tart\" and errors.",
+      "Do set times in Overpass 800 with tabular figures, and keep to 400 / 600 / 700 / 800.",
+      "Do name board columns and pass fields with 11px uppercase labels at 0.06em.",
+      "Do show the church's real photo with its credit visible, or no photo at all.",
+      "Do keep every control at least 44px to tap, extending small drawn controls with an invisible hit area.",
+      "Do give press feedback on pointer-down and move things on the critically damped spring; fall back to 150ms cross-fades under reduced motion.",
+      "Do load Overpass from fonts/ only, with the patched \"·\" glyph, and bump the service worker's font cache when a file changes."
+    ],
+    "donts": [
+      "Don't colour a service kind; Mass, confession and adoration are told apart by their word.",
+      "Don't use amber on the public app for a pass or pin measured from a chosen town; that pass is navy.",
+      "Don't put an eyebrow or kicker over a heading; small uppercase text names a column, a field, or the pass's live status.",
+      "Don't add a coloured side stripe to a row or card; state is a fill (pale amber, sunken grey, the navy open row) or a chip.",
+      "Don't use 300 or 500 weights, synthesized bold, or any family but Overpass.",
+      "Don't request fonts from Google Fonts or any third party.",
+      "Don't shadow rows or in-list cards; shadows are for floating things.",
+      "Don't turn list metadata into pills; it is grey words joined with \" · \".",
+      "Don't use location blue for anything but the visitor's own position dot."
+    ]
+  }
+}

@@ -19,7 +19,7 @@ so the answer to "where should I go now" is the top row, not a search. It refuse
 the previous church-first white page.
 
 OWN-WORLD: Navy board (#13233f, panel #1d3257) over white rows; one alert amber (#ffb703) that only marks "leave now"
-and anything that changed, held until seen; red (#e5483a) only for "most tart" (going on now); greys for status at rest.
+and anything that changed, held until seen; red (#d33a2c) only for "most tart" (going on now); greys for status at rest.
 Overpass (self-hosted, highway-signage grotesk) for everything, tabular figures, 800 for times and headings, small
 uppercase column labels. The pass: the chosen Mass as a segmented card with labelled fields (IDŐ, TEMPLOM, SÉTA,
 ÁLLAPOT) and the church's real photo; rounded 18px cards, 12px segmented controls, pill status chips. Standard native
