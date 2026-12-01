@@ -55,6 +55,7 @@ test("links: map menu, suggestion form and parish sign-up point to the legal pag
   const { c, p } = await ctx();
   try {
     await mockSupabase(p, { rpc: { public_data: () => [{ id: 101, name: "Szent István-bazilika", city: "Budapest", address: "Szent István tér 1.", rite: "rk", lat: 47.5, lon: 19.05, imp: 90, services: [{ kind: "mass", days: [0, 1, 2, 3, 4, 5, 6], start: "18:00" }] }], track: () => null } });
+    await p.clock.setFixedTime(new Date("2026-11-25T10:00:00+01:00")); // a morning: the 18:00 Mass is still to come, so there is a pass
     await p.goto(server.url + "/index.html");
     await p.locator(".pass").waitFor({ timeout: 15000 });
     assert.equal(await p.locator('#about a[href="jogi.html"]').count(), 1);
