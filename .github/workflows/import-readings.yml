@@ -1,0 +1,33 @@
+name: Import the day's readings (igenaptar.katolikus.hu)
+
+# Every night: reads this month's and next month's pages of igenaptar.katolikus.hu (one request each) and stores, for
+# every day, its liturgical name, the references of its readings and the link to the day's page (daily_readings,
+# migration 017). The map shows the day's Gospel reference as a link to igenaptar. The Bible text itself is never stored.
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only read the pages and show what would be stored, write nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Import
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: node scripts/import-readings.mjs
