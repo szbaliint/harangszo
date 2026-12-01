@@ -374,6 +374,12 @@ button.s-field span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-spa
 .d-go{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:25px;background:var(--primary);color:var(--on-primary);font:800 var(--fs-2)/1 var(--f-body);
   text-decoration:none;transition:transform .25s var(--spring)}
 .d-go:active{transform:scale(.98);transition-duration:0s}
+/* Útvonal and, beside it, Térképen (the map on this church): a quiet pill on the sunken panel. */
+.d-gorow{display:flex;gap:8px}
+.d-gorow .d-go{flex:1 1 auto}
+.d-map{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px 0 17px;border:0;border-radius:25px;background:var(--sunken);
+  color:var(--ink);font:800 var(--fs-2)/1 var(--f-body);cursor:pointer;touch-action:manipulation;transition:transform .25s var(--spring)}
+.d-map:active{transform:scale(.97);transition-duration:0s}
 .d-tiles{display:flex;gap:8px}
 .d-tile{flex:1 1 0;min-width:0;display:grid;justify-items:center;align-content:center;gap:4px;min-height:62px;padding:8px 2px 7px;border:0;border-radius:var(--r);
   background:var(--sunken);color:var(--ink);font:700 var(--fs-0)/1.1 var(--f-body);text-decoration:none;cursor:pointer;touch-action:manipulation;transition:transform .25s var(--spring),background-color .2s}
@@ -424,6 +430,10 @@ button.s-field span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-spa
 .feast-times{margin-top:2px;font:600 var(--fs-1)/1.4 var(--f-body);color:var(--ink-2)}
 /* The week: a timetable (day | times | open) */
 .week{overflow-x:auto}
+/* The week's kinds (Mise / Gyónás / Szentségimádás), above its table inside the fold: equal segments, the long word
+   taking what it needs on one line. */
+.d-wseg{margin:0 0 4px}
+.d-wseg button{min-width:max-content}
 .week table{width:100%;border-collapse:collapse;font-size:var(--fs-2)}
 .week th,.week td{padding:10px 8px 10px 0;border-top:1px solid var(--line);text-align:left;vertical-align:top}
 .week thead th{border-top:0;font:700 11px/1.3 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
@@ -443,6 +453,10 @@ button.s-field span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-spa
 .schednote p{margin:0}
 .schednote .note-h{margin-top:6px;font-weight:700;color:var(--ink)}
 .source{margin:0;font-size:var(--fs-1)}
+/* A közelben: the nearest other churches as board rows (time | church + kind | walk from here) */
+.d-near{margin-top:28px}
+.d-near-h{margin:0 20px;font:800 var(--fs-3)/1.25 var(--f-display);color:var(--ink)}
+.d-near .bcols{margin-top:8px}
 /* Where the times come from, and the honest caveat */
 .d-honest{display:grid;gap:4px;margin:20px 20px 0;font:600 var(--fs-1)/1.5 var(--f-body);color:var(--ink-2)}
 .d-honest p{margin:0}
@@ -513,8 +527,8 @@ form.suggest .muted{margin:0}
   .vt-open::view-transition-new(col),.vt-back::view-transition-new(col),.vt-tab::view-transition-new(col){animation:vt-fade-in 150ms linear both}
   .col.c-open,.col.c-back,.col.c-tab{animation:vt-fade-in 150ms linear both}
   .brows>li.changed{animation:none}
-  .pass,.pass-go,.bbtn,.ibtn,.tab svg,.d-go,.d-tile,.ui-seg button,.brows>li{transition:none}
-  .pass:has(.pass-open:active),.pass-go:active,.bbtn:active,.ibtn:active,.tab:active svg,.d-go:active,.d-tile:active,.ui-seg button:active{transform:none}}
+  .pass,.pass-go,.bbtn,.ibtn,.tab svg,.d-go,.d-map,.d-tile,.ui-seg button,.brows>li{transition:none}
+  .pass:has(.pass-open:active),.pass-go:active,.bbtn:active,.ibtn:active,.tab:active svg,.d-go:active,.d-map:active,.d-tile:active,.ui-seg button:active{transform:none}}
 
 /* ===== Components: shared ui- parts for the map, parish portal and admin (one block each) ===== */
 /* Radius 12px for buttons, fields and sheets; navy ink controls; hairlines. */
