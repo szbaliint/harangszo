@@ -154,7 +154,8 @@ function dayInfo(c, ctx) {
   for (const e of c.ev) if (e.date === ctx.key) items.push({ k: "ev", t: e.t, end: null, what: e.title, n: e.n, g: [] });
   items.sort((a, b) => mins(a.t) - mins(b.t));
   return { items, feast, feastMode, datedUrl: dated[0]?.url || null,
-    hasMass: items.some(i => !i.away && (i.k === "mass" || i.k === "rorate")), hasConf: items.some(i => !i.away && i.k === "conf"), hasRorate: items.some(i => !i.away && i.k === "rorate") };
+    hasMass: items.some(i => !i.away && (i.k === "mass" || i.k === "rorate")), hasConf: items.some(i => !i.away && i.k === "conf"), hasRorate: items.some(i => !i.away && i.k === "rorate"),
+    hasAdor: items.some(i => !i.away && i.k === "ador") };
 }
 // Cache of dayInfo per date (a few dates at most), so typing and filtering don't recompute schedules.
 const dayCache = new Map();
@@ -189,8 +190,8 @@ function hoursText(c, dow) {
 
 /* ---------- State ---------- */
 // tab: "most" (Indulások, home), "map" (Térkép), "list" (Keresés), "saved" (Mentett). sel: the open church page.
-// pick: the church tapped on the phone map (shown in its mini pass). nk: Indulások' segment ("" Mind, "mass", "conf").
-const S = { q: "", dayOffset: 0, origin: "Budapest", f: { open: false, mass: false, conf: false, ev: false, rorate: false, tag: "" }, nk: "",
+// pick: the church tapped on the phone map (shown in its mini pass). nk: Indulások' segment ("" Mind, "mass", "conf", "ador").
+const S = { q: "", dayOffset: 0, origin: "Budapest", f: { open: false, mass: false, conf: false, ador: false, ev: false, rorate: false, tag: "" }, nk: "",
   sel: null, pick: null, loading: true, error: "", tab: "most", moreOpen: false, weekOpen: false };
 try { const saved = JSON.parse(localStorage.getItem("harangszo") || "{}"); if (saved.origin && ORIGINS[saved.origin]) S.origin = saved.origin; } catch (e) { }
 const now = () => new Date();
@@ -225,6 +226,7 @@ function filtered() {
     const di = dayInfoCached(c, ctx);
     if (S.f.mass && !di.hasMass) continue;
     if (S.f.conf && !di.hasConf) continue;
+    if (S.f.ador && !di.hasAdor) continue;
     if (S.f.rorate && !di.hasRorate) continue;
     if (S.f.tag && !di.items.some(i => (i.k === "mass" || i.k === "rorate") && i.g.includes(S.f.tag))) continue;
     if (S.f.ev && !c.ev.some(e => e.date >= today && e.date < wkEnd)) continue;
@@ -363,8 +365,9 @@ const whereOf = c => [c.city, c.addr].filter(Boolean).join(", ");
 // (or going on), ranked by start time. The same time twice at one church (two rules, e.g. in two languages) is one row.
 const NEAR_KM = 25, NEAR_CHURCHES = 40, BOARD_MAX = 30, LEAVE_SOON = 15;
 const MASSK = ["mass", "rorate"];
-const BOARD_KINDS = { "": ["mass", "rorate", "conf", "ador"], mass: MASSK, conf: ["conf"] };
-const PASS_KINDS = ["mass", "rorate", "conf"];
+const BOARD_KINDS = { "": ["mass", "rorate", "conf", "ador"], mass: MASSK, conf: ["conf"], ador: ["ador"] };
+// The pass is a Mass or a confession; on the Szentségimádás segment, an adoration.
+const PASS_KINDS = ["mass", "rorate", "conf"], passKinds = kind => kind === "ador" ? ["ador"] : PASS_KINDS;
 // One departure: the church, its distance and walk, the item, start/end in minutes, going on now, when to leave.
 function depOf(c, dist, i, m) {
   const start = mins(i.t), end = i.end ? mins(i.end) : null, walk = walkMin(dist);
@@ -391,9 +394,9 @@ function departures(kind = S.nk) {
     }
   }
   all.sort((a, b) => a.start - b.start || a.dist - b.dist);
-  // The pass: the earliest Mass or confession still reachable on foot (start minus the walk is not past), else the
+  // The pass: the earliest Mass or confession (adoration, on its segment) still reachable on foot (start minus the walk is not past), else the
   // nearest one still to come, else the nearest one going on.
-  const cand = all.filter(x => PASS_KINDS.includes(x.i.k));
+  const pk = passKinds(kind), cand = all.filter(x => pk.includes(x.i.k));
   const byDist = (a, b) => a.dist - b.dist || a.start - b.start;
   const pass = cand.find(x => !x.running && x.leave != null && x.leave >= m)
     || cand.filter(x => !x.running).sort(byDist)[0] || cand.filter(x => x.running).sort(byDist)[0] || null;
@@ -462,8 +465,8 @@ const listRow = (id, t, name, sub, dist, cur) => `<li><button class="brow l3" ty
 const timeWord = (c, i) => i.k === "prayer" ? i.what : i.k === "mass" && c.rite === "gk" ? "liturgia" : KIND_WORD[i.k];
 // In a list: the next time of the selected day (a time the filters ask for first), else why there is none.
 function rowNext(r) {
-  const isMass = i => i.k === "mass" || i.k === "rorate", any = S.f.conf || S.f.rorate || S.f.tag || S.f.mass;
-  const wanted = i => (S.f.conf && i.k === "conf") || (S.f.rorate && i.k === "rorate") || (S.f.tag ? isMass(i) && i.g.includes(S.f.tag) : S.f.mass && isMass(i));
+  const isMass = i => i.k === "mass" || i.k === "rorate", any = S.f.conf || S.f.ador || S.f.rorate || S.f.tag || S.f.mass;
+  const wanted = i => (S.f.conf && i.k === "conf") || (S.f.ador && i.k === "ador") || (S.f.rorate && i.k === "rorate") || (S.f.tag ? isMass(i) && i.g.includes(S.f.tag) : S.f.mass && isMass(i));
   const i = upcoming(r.di.items).find(i => i.t && !i.away && i.k !== "ev" && (!any || wanted(i)));
   if (i) return { t: showT(i.t), word: timeWord(r.c, i) };
   return { t: "–", word: !hasSchedule(r.c) && !r.di.feastMode ? "még nincs időpont" : isToday() ? "ma már nincs" : "nincs alkalom" };
@@ -611,12 +614,13 @@ function syncRows(ul, list, m, animate) {
 }
 
 /* ---------- Indulások ---------- */
-const SEG = [["", "Mind"], ["mass", "Mise"], ["conf", "Gyónás"]];
+// Four segments: "Szentségimádás" takes the room it needs (the compact .seg4), and may break at its soft hyphen.
+const SEG = [["", "Mind"], ["mass", "Mise"], ["conf", "Gyónás"], ["ador", "Szentség&shy;imádás"]];
 function indSkeleton() {
   return `<div class="ind">
     <header class="bhead"><div class="bh-row"><h1>Indulások</h1><button class="bbtn" id="i-locate" type="button" hidden>${ICONS.locate}Saját helyzetem</button></div>
       <p class="bh-line" id="i-line"></p><p class="bh-lit" id="i-lit"></p><p class="bh-lit bh-read" id="i-read" hidden></p>
-      <div class="ui-seg" id="i-seg" role="group" aria-label="Alkalom">${SEG.map(([k, l]) => `<button type="button" data-nk="${k}" aria-pressed="false">${l}</button>`).join("")}</div></header>
+      <div class="ui-seg seg4" id="i-seg" role="group" aria-label="Alkalom">${SEG.map(([k, l]) => `<button type="button" data-nk="${k}" aria-pressed="false">${l}</button>`).join("")}</div></header>
     <div id="i-pass"></div>
     <div class="bcols" id="i-cols" aria-hidden="true"><span>Idő</span><span>Templom</span><span>Séta</span><span>Állapot</span></div>
     <ul class="brows" id="i-rows" aria-label="Ma még a közelben"></ul>
@@ -660,7 +664,7 @@ function renderMost() {
   else setText($("#i-st"), passStatus(pass, m));
   $("#i-cols").hidden = !rows.length;
   syncRows(ul, rows, m, !fresh);
-  const what = S.nk === "mass" ? "szentmise" : S.nk === "conf" ? "gyóntatás" : "szentmise vagy gyóntatás";
+  const what = S.nk === "mass" ? "szentmise" : S.nk === "conf" ? "gyóntatás" : S.nk === "ador" ? "szentségimádás" : "szentmise vagy gyóntatás";
   empty.innerHTML = !any ? emptyHTML("A közelben nincs ismert templom", `${NEAR_KM}${NB}km-en belül nincs templom a listánkban. Válassz másik kiindulópontot lent, vagy keress települést.`)
     : !pass ? emptyHTML("Ma már nincs több indulás", `A közelben ma már nincs ismert ${what}. A templomok heti rendjét a Keresésben találod, ott holnapot is választhatsz.`)
     : !rows.length ? emptyHTML("Utána ma már nincs más", `Ennél később ma nincs ismert ${what} a közelben.`, false) : "";
@@ -675,7 +679,7 @@ panel.addEventListener("click", e => {
   const op = e.target.closest("[data-open]"); if (op) return select(+op.dataset.open);
   if (e.target.closest("a#i-dir")) { Track.once("dir", +e.target.closest(".pass").dataset.id); return; }
   const kd = e.target.closest("button[data-kind]");
-  if (kd) { const k = kd.dataset.kind; S.f.mass = k === "mass"; S.f.conf = k === "conf"; if (k) Track.ev("filter", k); return render(); }
+  if (kd) { const k = kd.dataset.kind; S.f.mass = k === "mass"; S.f.conf = k === "conf"; S.f.ador = k === "ador"; if (k) Track.ev("filter", k); return render(); }
   const row = e.target.closest(".brow[data-id]"); if (row) select(+row.dataset.id);
 });
 panel.addEventListener("change", e => {
@@ -693,11 +697,11 @@ panel.addEventListener("toggle", e => { if (e.target.id === "s-more") S.moreOpen
 function dayLabel(off) { const d = new Date(); d.setDate(d.getDate() + off); return off === 0 ? "Ma" : off === 1 ? "Holnap" : DAYN[d.getDay()] + ", " + shortDate(d); }
 const filterCount = () => (S.f.open ? 1 : 0) + (S.f.ev ? 1 : 0) + (S.f.rorate ? 1 : 0) + (S.f.tag ? 1 : 0) + (S.origin !== "Budapest" ? 1 : 0);
 function filtersHTML() {
-  const ctx = dayContext(selDate()), kind = S.f.conf ? "conf" : S.f.mass ? "mass" : "", n = filterCount();
+  const ctx = dayContext(selDate()), kind = S.f.conf ? "conf" : S.f.mass ? "mass" : S.f.ador ? "ador" : "", n = filterCount();
   const opts = [...Array(8).keys()].map(i => `<option value="${i}" ${i === S.dayOffset ? "selected" : ""}>${dayLabel(i)}</option>`).join("");
   const tagLabel = t => esc(C.tagLabel(t)[0].toUpperCase() + C.tagLabel(t).slice(1));
   const tog = (k, label) => `<label class="s-opt"><span>${label}</span><input class="ui-toggle" type="checkbox" data-f="${k}"${S.f[k] ? " checked" : ""}></label>`;
-  return `<div class="ui-seg s-kind" role="group" aria-label="Alkalom">${SEG
+  return `<div class="ui-seg seg4 s-kind" role="group" aria-label="Alkalom">${SEG
     .map(([k, l]) => `<button type="button" data-kind="${k}" aria-pressed="${kind === k}">${l}</button>`).join("")}</div>
     <label class="s-day"><span>Nap</span><select id="day">${opts}</select></label>
     <details class="ui-fold s-more" id="s-more"${S.moreOpen ? " open" : ""}><summary>További szűrők${n ? `<span class="count">${n}</span>` : ""}</summary>

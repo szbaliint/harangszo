@@ -167,6 +167,9 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
   font:700 var(--fs-2)/1.15 var(--f-body);text-wrap:balance;cursor:pointer;touch-action:manipulation;transition:background-color .2s var(--ease),color .2s var(--ease)}
 .ui-seg button[aria-pressed="true"]{background:var(--seg-on);color:var(--ink);box-shadow:var(--rest)}
 .ui-seg button:active{transform:scale(.97)}
+/* Four segments (Mind · Mise · Gyónás · Szentségimádás): each as wide as its word, so the long one fits a 390px phone on
+   one line; on a narrower one it breaks at its soft hyphen, still inside the 44px segment. */
+.ui-seg.seg4 button{flex:1 1 auto;padding:0 8px;hyphens:manual}
 .bhead .ui-seg{margin-top:14px;background:var(--board-2)}
 .bhead .ui-seg button{color:var(--on-board-3)}
 .bhead .ui-seg button[aria-pressed="true"]{background:#ffffff;color:#14213d;box-shadow:none}

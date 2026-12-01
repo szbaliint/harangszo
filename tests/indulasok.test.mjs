@@ -50,7 +50,7 @@ test("header: Indulások, the day · time · place line, the church-year line, M
     assert.equal(await page.locator(".bhead h1").textContent(), "Indulások");
     assert.equal(await page.locator("#i-line").textContent(), "Szerda, nov. 25. · 17:48 · Budapest", "no position yet: the chosen town, said plainly");
     assert.equal(await page.locator("#i-lit").textContent(), "Évközi 34. hét · vasárnap: Advent 1. vasárnapja");
-    assert.deepEqual(await page.$$eval("#i-seg button", bs => bs.map(b => [b.textContent, b.getAttribute("aria-pressed")])), [["Mind", "true"], ["Mise", "false"], ["Gyónás", "false"]]);
+    assert.deepEqual(await page.$$eval("#i-seg button", bs => bs.map(b => [b.textContent, b.getAttribute("aria-pressed")])), [["Mind", "true"], ["Mise", "false"], ["Gyónás", "false"], ["Szentség\u00adimádás", "false"]]);
     assert.equal(await page.locator(".bhead").evaluate(e => getComputedStyle(e).backgroundColor), "rgb(19, 35, 63)");
     // The position is asked for only from the control, never on load.
     assert.ok(await page.locator("#i-locate").isVisible());
@@ -194,6 +194,34 @@ test("Mise and Gyónás: the board and the pass follow the segment", async () =>
     assert.ok((await rows(page)).every(r => /^gyónás/.test(r[2])), "only confessions");
     assert.equal(await page.locator("#i-name").textContent(), "Belvárosi Ferences templom", "the confession you can still reach on foot");
     assert.equal(await page.locator("#i-meta").textContent(), "gyónás 19:30-ig · 2,0\u00a0km · 24\u00a0perc gyalog");
+  } finally { await close(); }
+});
+
+test("Szentségimádás: the fourth segment fits a phone, the board and the pass show adoration only; Keresés has it too", async () => {
+  const { page, errors, close } = await open();
+  try {
+    // Four 44px segments side by side inside the header, none overflowing (the long word as wide as it needs).
+    const seg = await page.$$eval("#i-seg button", bs => bs.map(b => { const r = b.getBoundingClientRect(); return { w: r.width, h: r.height, right: r.right, over: b.scrollWidth > b.clientWidth }; }));
+    const box = await page.locator("#i-seg").evaluate(e => e.getBoundingClientRect().right);
+    assert.equal(seg.length, 4);
+    for (const b of seg) { assert.ok(b.h >= 44, `44px tall: ${b.h}`); assert.ok(!b.over, "no text overflows"); assert.ok(b.right <= box + 0.5); }
+    assert.equal(await page.locator("#i-seg").evaluate(e => e.scrollWidth <= e.clientWidth), true);
+    await page.locator('#i-seg [data-nk="ador"]').click();
+    assert.equal(await page.locator('#i-seg [data-nk="ador"]').getAttribute("aria-pressed"), "true");
+    // The Országúti Ferencesek' adoration (17:00–19:00) goes on now: it is the pass, red "Most tart".
+    assert.equal(await page.locator("#i-name").textContent(), "Országúti Ferences templom");
+    assert.equal(await page.locator("#i-st").textContent(), "Most tart");
+    assert.match(await page.locator("#i-meta").textContent(), /^szentségimádás 19:00-ig · /);
+    assert.equal(await page.locator("#i-rows li").count(), 0);
+    assert.equal(await page.locator(".board-empty h2").textContent(), "Utána ma már nincs más");
+    assert.match(await page.locator(".board-empty p").textContent(), /szentségimádás/);
+    // Keresés: the same four segments; Szentségimádás keeps the churches that have adoration that day.
+    await page.locator('.tab[data-tab="list"]').click();
+    await page.locator('#s-filters [data-kind="ador"]').click();
+    assert.equal(await page.locator('#s-filters [data-kind="ador"]').getAttribute("aria-pressed"), "true");
+    assert.deepEqual(await page.$$eval("#s-results .brow", bs => bs.map(b => [b.querySelector(".b-t").textContent, b.querySelector(".b-name").textContent, b.querySelector(".b-sub").textContent.split(" · ")[0]])),
+      [["17:00", "Országúti Ferences templom", "szentségimádás"]]);
+    assert.deepEqual(errors, []);
   } finally { await close(); }
 });
 
