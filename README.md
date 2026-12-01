@@ -77,6 +77,8 @@ Run the migrations you haven't run yet, in order, in the SQL Editor. Each is saf
 | `supabase/migrations/014_track_most.sql` | statistics: `track()` also counts the map's new home tab, "Most" (Most · Térkép · Mentett) |
 | `supabase/migrations/015_own_feasts.sql` | a church's own feasts (`churches.own_feasts`: its búcsú, its patron saint, a fixed date every year), saved by `save_church()`, returned by `public_data()`, kept by `merge_churches()` |
 | `supabase/migrations/016_https_links.sql` | only `https://` links in `dated_services.source_url` and `churches.schedule_source_url` (security review) |
+| `supabase/migrations/017_daily_readings.sql` | the day's readings for the map's "Mai evangélium" line: `daily_readings` (day name, reading references, Gospel reference, igenaptar link; never the Bible text), readable by anyone, written only by `import_daily_readings()` (secret key) |
+| `supabase/migrations/018_track_ador_preset.sql` | statistics: `track()` also counts the Szentségimádás segment (`ador`), Keresés' "Kezdés" (`from`) and the ready-made searches (`preset`) |
 
 After 003, run the **Import churches from OpenStreetMap** workflow once: it fills in the importance scores of churches already in the database (and adds any new ones).
 
@@ -138,6 +140,17 @@ its Masses, confession hours, Vesperás, litanies and adoration by date (`dated_
 public page shows these times ("A templom heti miserendje szerint", with a link to the PDF) instead of the regular rules, and
 the church page lists the coming days. Who celebrates each Mass is stored as on the parish's own schedule; Mass intentions and the confessors' names are never read. If the PDF's
 layout changes, the run fails without writing anything. The parser is `scripts/lib/ferences.mjs`.
+
+## The day's readings (igenaptar.katolikus.hu)
+
+**Actions → Import the day's readings (igenaptar.katolikus.hu)** runs every night by itself (and can be started by hand,
+with "Only read the pages" for a dry run). After migration 017, `scripts/import-readings.mjs` (Node 22, no dependencies)
+reads this month's and next month's page of [igenaptar.katolikus.hu](https://igenaptar.katolikus.hu/) (one request each,
+with the User-Agent `Harangszo-readings-import/1.0`) and stores for every day its liturgical name, the references of its
+readings and the link to the day's page (`daily_readings`). The map shows today's Gospel reference under the church-year
+line as a link to that page, and the church page shows the selected day's. Only the references are stored, never the
+Bible text. If the page's layout changes (too few days or Gospels), the run fails without writing anything. The parser is
+`scripts/lib/readings.mjs`; `tests/sql/readings.pglite.mjs` checks the database side.
 
 ## Church photos from Wikimedia Commons
 
