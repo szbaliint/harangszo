@@ -621,6 +621,10 @@ dialog.ui-sheet[open]::backdrop{opacity:1}
   transition:opacity .22s var(--ease),transform .22s var(--ease),background-color .3s var(--ease),color .3s var(--ease),visibility 0s linear .22s}
 .ui-savebar.on{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .22s var(--ease),transform .22s var(--ease),background-color .3s var(--ease),color .3s var(--ease),visibility 0s}
 .ui-savebar>span{flex:1 1 0;min-width:0}
+/* A narrow bar keeps one row: "2 változás" (the words between, .sv-more, stay for screen readers). */
+@media (max-width:459.98px){
+  .ui-savebar>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ui-savebar .sv-more{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .ui-savebar .ui-btn{flex:none;min-width:96px;background:#14213d;border-color:#14213d;color:#ffffff;font-weight:800}
 .ui-savebar .ui-btn:active:not(:disabled){background:#2b3e63;border-color:#2b3e63}
 .ui-savebar .ui-btn.quiet{min-width:0;background:transparent;border-color:transparent;color:inherit;font-weight:700;text-decoration:underline;padding:0 10px}

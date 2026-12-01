@@ -352,7 +352,8 @@ function setDirty(v) {
   P.dirty = v;
   if (!v) { P.changes = 0; countedEl = null; showErr(""); }
   bar.classList.toggle("on", v && P.view === "church");
-  $("#savestate").textContent = `${P.changes} nem mentett változás`;
+  // "2 nem mentett változás"; a phone's bar shows "2 változás" (styles.css .sv-more), its label stays whole.
+  $("#savestate").innerHTML = `${+P.changes} <span class="sv-more">nem mentett </span>változás`;
 }
 function showErr(t) { const e = $("#saveerr"); e.textContent = t; e.hidden = !t; }
 // Each change counts once: a tap, a choice, or typing into one field until it loses focus.

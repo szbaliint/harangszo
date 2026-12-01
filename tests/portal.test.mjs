@@ -161,6 +161,9 @@ test("unsaved changes are amber until saved: the time and its day, a card, the t
     await addTime(page, "Kedd", "19:30");
     await page.locator("#savebar.on").waitFor(); await settled(page);
     assert.equal(await page.locator("#savebar").evaluate(b => getComputedStyle(b).backgroundColor), "rgb(255, 183, 3)", "the bar is amber");
+    // On a phone the bar keeps one row: "1 változás", its label still whole.
+    assert.deepEqual(await page.locator("#savestate").evaluate(s => ({ text: s.textContent, lines: Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight)),
+      more: s.querySelector(".sv-more").getBoundingClientRect().width <= 1 })), { text: "1 nem mentett változás", lines: 1, more: true });
     assert.equal(await day(page, "Kedd").locator(".se-tile.chg", { hasText: "19:30" }).count(), 1);
     assert.ok(await day(page, "Kedd").evaluate(e => e.classList.contains("chg")));
     assert.deepEqual(await page.locator(".pp-tabs .ui-tab.chg").allTextContents(), ["Heti rend"], "the section's tab has the dot");
@@ -181,6 +184,15 @@ test("unsaved changes are amber until saved: the time and its day, a card, the t
     await page.locator(".se-day").first().waitFor();
     assert.equal(await page.locator(".se-tile.chg").count(), 0);
     assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
+test("on a wider screen the save bar says it all: N nem mentett változás", async () => {
+  const { page, close } = await open({ view: LAPTOP });
+  try {
+    await addTime(page, "Kedd", "19:30");
+    await page.locator("#savebar.on").waitFor();
+    assert.equal(await page.locator("#savestate").evaluate(s => s.innerText.trim()), "1 nem mentett változás");
   } finally { await close(); }
 });
 
