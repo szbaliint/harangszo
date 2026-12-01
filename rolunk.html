@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<!-- Defence in depth: no inline event-handler attributes, no plugins, no <base> rewriting. -->
+<meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'; object-src 'none'; base-uri 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rólunk és GYIK – Harangszó</title>
+<meta name="description" content="Kik készítik a Harangszót, honnan jönnek az időpontok, mikor frissülnek, hogyan jelezhetsz hibát, és válaszok a gyakori kérdésekre.">
+<meta name="theme-color" content="#13233f">
+<meta name="theme-color" content="#13233f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/bell.svg" type="image/svg+xml">
+<style>*,*::before,*::after{box-sizing:border-box} body{margin:0} [hidden]{display:none!important}</style>
+<link rel="stylesheet" href="styles.css">
+<style>
+/* A reading page (the shared .lg- layout is in styles.css): the document scrolls, text has room to breathe. */
+html,body{height:auto}
+body{overflow:auto;line-height:1.6}
+</style>
+</head>
+<body>
+<header class="lg-head"><div class="lg-in">
+  <div class="lg-top"><a class="bbtn lg-back" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>Vissza a térképhez</a><a class="lg-brand" href="./">Harangszó</a></div>
+  <h1>Rólunk és GYIK</h1>
+  <p class="lg-meta">Kik készítik, honnan jönnek az időpontok, és válaszok a gyakori kérdésekre.</p>
+</div></header>
+<main class="lg">
+  <ul class="lg-toc" aria-label="Tartalom">
+    <li><a href="#kik">Kik vagyunk</a></li>
+    <li><a href="#forrasok">Honnan jönnek az adatok</a></li>
+    <li><a href="#frissites">Mikor frissül</a></li>
+    <li><a href="#hiba">Ha hibát találsz</a></li>
+    <li><a href="#gyik">Gyakori kérdések</a></li>
+  </ul>
+
+  <h2 id="kik">Kik vagyunk</h2>
+  <p>A Harangszó egy ingyenes, nem kereskedelmi célú, önkéntes alapon működő weboldal. Azért készül, hogy bárki néhány
+    pillanat alatt megtalálja, hol és mikor van a közelében szentmise, gyónás vagy szentségimádás, Magyarország bármelyik
+    római vagy görögkatolikus templomában.</p>
+  <p>A Harangszó <strong>nem a Magyar Katolikus Egyház, egy egyházmegye vagy plébánia hivatalos oldala</strong>, és nem
+    is beszél a nevükben. Hirdetés nincs rajta, a látogatókat nem azonosítjuk. Az üzemeltető nevét és elérhetőségét az
+    <a href="jogi.html#impresszum">Impresszumban</a> találod.</p>
+
+  <h2 id="forrasok">Honnan jönnek az adatok</h2>
+  <ul>
+    <li><strong>A plébániák saját feltöltése.</strong> Ahol a plébánia maga gondozza a templom adatait a plébániai
+      felületen, ott a templom oldalán ez áll: „A plébánia adatai szerint”, a frissítés napjával. Ezeket az adatokat az
+      automatikus frissítések már nem írják felül.</li>
+    <li><strong>miserend.hu</strong>: a nyilvános miserendek nagy része innen indult.</li>
+    <li><strong>Egyházmegyék és szerzetesrendek honlapjai</strong>, például a Székesfehérvári Egyházmegye miserendje és a
+      pesti ferencesek hetente megjelenő miserendje (PDF).</li>
+    <li><strong>OpenStreetMap</strong>: a templomok helye a térképen (© OpenStreetMap-közreműködők).</li>
+    <li><strong>Wikimedia Commons</strong>: a templomfotók egy része, szabad licenccel; a szerzőt és a licencet minden
+      fotón feltüntetjük. A többi fotót a plébániák töltik fel.</li>
+    <li><strong>igenaptar.katolikus.hu</strong>: a napi olvasmányok helye (például „Mt 8,5-11”) és a nap liturgikus neve.
+      A „Mai evangélium” link oda visz; a Szentírás szövegét nem tároljuk.</li>
+    <li><strong>A hívek javaslatai</strong>, amelyeket a templom oldalán a Javítás gombbal küldenek be; mielőtt
+      megjelennek, egy szerkesztő ellenőrzi őket.</li>
+  </ul>
+
+  <h2 id="frissites">Mikor frissül</h2>
+  <ul>
+    <li>Amit egy plébánia ment, az azonnal látszik a térképen.</li>
+    <li>A pesti ferencesek heti miserendje és a napi olvasmányok minden nap maguktól frissülnek.</li>
+    <li>A miserend.hu, az egyházmegyei oldalak, az OpenStreetMap és a Wikimedia Commons adatait időnként, kézzel
+      indított frissítéssel vesszük át.</li>
+    <li>A templom oldalának alján mindig ott van, honnan valók az időpontok és mikor frissültek utoljára.</li>
+  </ul>
+
+  <h2 id="hiba">Ha hibát találsz</h2>
+  <p>Minden templom oldalán van egy <strong>Javítás</strong> gomb. Írd le röviden, mi változott, például: „szerdánként
+    17:00 és 18:00 között is gyóntatnak”. Egy szerkesztő ellenőrzi, és ha rendben van, beírja. Elérhetőséget nem kell
+    megadnod; ha megadod, csak akkor keresünk, ha vissza kell kérdeznünk.</p>
+  <p>Általános visszajelzést, ötletet vagy kérdést a <span class="lg-todo" data-op="email">[KAPCSOLATI E-MAIL CÍM]</span>
+    címre írhatsz.</p>
+
+  <h2 id="gyik">Gyakori kérdések</h2>
+  <h3>Hivatalos egyházi oldal a Harangszó?</h3>
+  <p>Nem. Önkéntesek készítik, ingyenes, és nem egy egyházi intézmény oldala. A plébániák viszont maguk is
+    szerkeszthetik rajta a templomuk adatait, és ahol ezt megteszik, az oldal jelzi.</p>
+  <h3>Miért hiányzik egy időpont, vagy miért más, mint a templom ajtaján?</h3>
+  <p>Az adatok több helyről jönnek, és nem minden templomnál teljesek: sok templomhoz még egyáltalán nincs időpont (ezt
+    a templom oldalán megírjuk). Ünnepeken, szünidőben vagy váratlan okból a miserend el is térhet. Ha tudod a
+    helyeset, küldd be a Javítás gombbal. Fontos alkalom előtt kérdezd meg a plébániát.</p>
+  <h3>Mennyire frissek az adatok?</h3>
+  <p>Templomonként más és más. A templom oldalának alján látszik, honnan valók az időpontok és mikor frissültek; a
+    plébániák által gondozott templomok a legfrissebbek.</p>
+  <h3>Követ az oldal? Kell regisztrálni?</h3>
+  <p>Nem kell regisztrálni, és sütiket sem használunk. Csak névtelen, napi összesített számlálókat vezetünk (például
+    hányszor nyitották meg egy templom oldalát), amelyekből nem derül ki, ki vagy; ezt ki is kapcsolhatod. A helyzetedet
+    csak a telefonod használja a távolságokhoz, nem küldjük el. Részletek az
+    <a href="jogi.html#adatkezeles">adatkezelési tájékoztatóban</a>.</p>
+  <h3>Hogyan szerkesztheti a plébániánk a saját miserendjét?</h3>
+  <p>A <a href="plebania.html">plébániai felületen</a> regisztrálj, és kérj hozzáférést a templomhoz. Jóváhagyás után
+    egyszerű kérdésekkel beírhatjátok a heti rendet, az ünnepeket, az eseményeket és egy fotót; amit mentetek, az azonnal
+    megjelenik a térképen.</p>
+
+  <p class="lg-box">Impresszum, adatkezelés és felhasználási feltételek: <a href="jogi.html">Jogi információk</a>.</p>
+</main>
+</body>
+</html>

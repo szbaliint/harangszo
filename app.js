@@ -1076,7 +1076,7 @@ function honestHTML(c) {
   const src = c.parishUpdated ? `A plébánia adatai szerint · frissítve ${esc(longDate(c.parishUpdated))}`
     : c.source ? `Forrás: ${c.sourceUrl ? `<a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(SOURCES[c.source] || c.source)}</a>` : esc(SOURCES[c.source] || c.source)}${c.updated ? ` · frissítve ${esc(longDate(c.updated))}` : ""}`
     : "";
-  return `<div class="d-honest" id="d-honest">${src ? `<p class="source">${src}</p>` : ""}<p>Az időpontokat a plébániák és a hívek töltik fel, változhatnak. Fontos alkalom előtt kérdezd meg a plébániát.</p></div>`;
+  return `<div class="d-honest" id="d-honest">${src ? `<p class="source">${src}</p>` : ""}<p>Az időpontokat a plébániák és a hívek töltik fel, változhatnak. Fontos alkalom előtt kérdezd meg a plébániát. <a href="rolunk.html#forrasok">Honnan jönnek az adatok?</a></p></div>`;
 }
 let toastTimer;
 function toast(msg) {
