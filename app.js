@@ -1132,7 +1132,7 @@ function makeDiffer(create, restyle, addMany, removeMany) {
     for (const p of list) {
       let e = cache.get(p.key);
       if (!e) { e = { mk: create(p), sig: "", temp: !!p.n }; cache.set(p.key, e); }
-      const sig = p.cls + "|" + (p.label || "") + (p.dot ? "." : "") + (p.sel ? "*" : "") + (p.next ? "!" : "") + (p.n || "");
+      const sig = p.cls + "|" + (p.label || "") + (p.dot ? "." : "") + (p.sel ? "*" : "") + (p.next ? "!" + placeKey(p) : "") + (p.n || "");
       if (e.sig !== sig) { restyle(e.mk, p); e.sig = sig; }
       next.add(p.key);
       if (!shown.has(p.key)) toAdd.push(e.mk);
@@ -1151,12 +1151,12 @@ function tapChurch(id) {
   if (isDesktop() || S.sel || S.tab !== "map") return select(id);
   S.pick = id; renderMapCard(); queueMarkers();
 }
-// Stacking, bottom to top: dots and grey markers, number circles, the visitor's own position, time labels, the
-// selected church, the pass's church (always on top). Tiers are Z_TIER apart because Leaflet adds each marker's
-// screen y to its offset; Google takes the same numbers as they are.
-const Z_TIER = 1e5, Z_ME = 3 * Z_TIER;
-const zIndexOf = p => p.next ? 6 * Z_TIER : p.sel ? 5 * Z_TIER : p.n ? 2 * Z_TIER + Math.min(p.n, 9999)
-  : (p.dot || p.cls === "none" ? Z_TIER : 4 * Z_TIER) + Math.round(p.c.score);
+// Stacking, bottom to top: dots and grey markers, number circles, time labels, the selected church, the visitor's own
+// position, the pass's church (always on top; its label keeps off the visitor's dot, see placePass). Tiers are Z_TIER
+// apart because Leaflet adds each marker's screen y to its offset; Google takes the same numbers as they are.
+const Z_TIER = 1e5, Z_ME = 5 * Z_TIER;
+const zIndexOf = p => p.next ? 6 * Z_TIER : p.sel ? 4 * Z_TIER : p.n ? 2 * Z_TIER + Math.min(p.n, 9999)
+  : (p.dot || p.cls === "none" ? Z_TIER : 3 * Z_TIER) + Math.round(p.c.score);
 const mkClass = p => p.next ? "next" : p.cls === "none" ? "none" : "on";
 function leafletView() {
   const map = L.map("map", { minZoom: 6, maxZoom: 18, zoomSnap: .25, zoomControl: false, maxBounds: [[PAN_BOUNDS.s, PAN_BOUNDS.w], [PAN_BOUNDS.n, PAN_BOUNDS.e]] });
@@ -1171,9 +1171,10 @@ function leafletView() {
   { const p = fitPadding(); map.fitBounds([[HU_BOUNDS.s, HU_BOUNDS.w], [HU_BOUNDS.n, HU_BOUNDS.e]], { paddingTopLeft: [p.left, p.top], paddingBottomRight: [p.right, p.bottom] }); }
   const layer = L.layerGroup().addTo(map);
   const icons = {};
-  const icon = p => { const k = mkClass(p) + p.label + p.dot + p.sel + (p.n || ""); return icons[k] || (icons[k] = L.divIcon({ className: "mkicon", iconSize: [0, 0],
+  const icon = p => { const k = mkClass(p) + p.label + p.dot + p.sel + (p.n || "") + placeKey(p); return icons[k] || (icons[k] = L.divIcon({ className: "mkicon", iconSize: [0, 0],
     html: p.n ? `<div class="mkclu" style="--s:${clusterSize(p.n)}px" aria-label="${p.n} templom">${p.n.toLocaleString("hu-HU")}</div>`
-      : p.dot ? `<div class="mkdot mk-${mkClass(p)}${p.sel ? " sel" : ""}"></div>` : `<div class="mkwrap"><span class="mk mk-${mkClass(p)}${p.sel ? " sel" : ""}">${esc(p.label)}</span></div>` })); };
+      : p.dot ? `<div class="mkdot mk-${mkClass(p)}${p.sel ? " sel" : ""}"></div>`
+      : `<div class="mkwrap${p.side && p.side !== "up" ? " side-" + p.side : ""}${p.sh ? " sh-" + p.sh : ""}"><span class="mk mk-${mkClass(p)}${p.sel ? " sel" : ""}">${esc(p.label)}</span></div>` })); };
   const draw = makeDiffer(
     p => { const mk = L.marker([p.lat, p.lon], { title: p.n ? `${p.n} templom – nagyíts rá` : p.c.name, icon: icon({ cls: "none", label: "–", dot: true, sel: false }), keyboard: false });
       mk.on("click", () => p.n ? openCluster(p) : tapChurch(p.c.id)); return mk; },
@@ -1203,12 +1204,20 @@ const GM_DARK = [{ stylers: [{ saturation: -100 }] }, { featureType: "poi", styl
   { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#33425f" }] }];
 const svgUrl = s => "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(s);
 const xmlEsc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-// A label with a small pointer under it; the pointer's tip is the church.
-const pinSVG = (fill, ink, label, sel, ring) => {
-  const w = Math.round(16 + label.length * 7.4), h = 24, W = w + 4, H = h + 8;
+// A label with a small pointer; the pointer's tip is the church (ax, ay). side: where the label stands from the church
+// ("up" as every pin; the pass's label may stand "right", "left" or "down", see placePass); sh: above or below, the
+// label may reach out to the left ("l") or right ("r") of its pointer instead of being centred on it.
+const pinSVG = (fill, ink, label, sel, ring, side = "up", sh = "") => {
+  const w = Math.round(16 + label.length * 7.4), h = 24, r = 7, t = 5, x0 = 7, y0 = 7, W = w + 14, H = h + 14, my = y0 + h / 2;
+  const mx = sh === "r" ? x0 + SH_TAIL : sh === "l" ? x0 + w - SH_TAIL : x0 + w / 2;
+  const d = `M${x0 + r} ${y0}${side === "down" ? `H${mx - t}l${t} ${-t} ${t} ${t}` : ""}H${x0 + w - r}a${r} ${r} 0 0 1 ${r} ${r}`
+    + `${side === "left" ? `V${my - t}l${t} ${t} ${-t} ${t}` : ""}V${y0 + h - r}a${r} ${r} 0 0 1 ${-r} ${r}`
+    + `${side === "up" ? `H${mx + t}l${-t} ${t} ${-t} ${-t}` : ""}H${x0 + r}a${r} ${r} 0 0 1 ${-r} ${-r}`
+    + `${side === "right" ? `V${my + t}l${-t} ${-t} ${t} ${-t}` : ""}V${y0 + r}a${r} ${r} 0 0 1 ${r} ${-r}z`;
+  const [ax, ay] = side === "down" ? [mx, y0 - t] : side === "left" ? [x0 + w + t, my] : side === "right" ? [x0 - t, my] : [mx, y0 + h + t];
   return { url: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-    <path d="M2 ${2 + 7}a7 7 0 0 1 7-7h${w - 14}a7 7 0 0 1 7 7v${h - 14}a7 7 0 0 1-7 7h-${w / 2 - 12}l-5 5-5-5h-${w / 2 - 12}a7 7 0 0 1-7-7z" fill="${fill}" stroke="${sel ? ring : fill}" stroke-width="${sel ? 2 : 1}"/>
-    <text x="${W / 2}" y="${2 + h / 2 + 4.5}" text-anchor="middle" font-family="${FONT}" font-size="13" font-weight="800" fill="${ink}">${xmlEsc(label)}</text></svg>`), w: W, h: H };
+    <path d="${d}" fill="${fill}" stroke="${sel ? ring : fill}" stroke-width="${sel ? 2 : 1}"/>
+    <text x="${x0 + w / 2}" y="${my + 4.5}" text-anchor="middle" font-family="${FONT}" font-size="13" font-weight="800" fill="${ink}">${xmlEsc(label)}</text></svg>`), w: W, h: H, ax, ay };
 };
 const cluSVG = (fill, ink, ring, label, d) => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="${d}" height="${d}" viewBox="0 0 ${d} ${d}">
   <circle cx="${d / 2}" cy="${d / 2}" r="${d / 2 - 1.5}" fill="${fill}" stroke="${ring}" stroke-width="2"/>
@@ -1220,12 +1229,12 @@ function googleView() {
   const pal = () => ({ pin: css("--pin"), onPin: css("--on-pin"), amber: css("--amber"), onAmber: css("--on-amber"), grey: css("--ink-3"), bg: css("--bg") });
   let colors = null, iconCache = {};
   const icon = p => {
-    const cls = mkClass(p), k = cls + p.label + p.dot + p.sel + (p.n || ""); if (iconCache[k]) return iconCache[k];
+    const cls = mkClass(p), k = cls + p.label + p.dot + p.sel + (p.n || "") + placeKey(p); if (iconCache[k]) return iconCache[k];
     if (p.n) { const d = clusterSize(p.n); return iconCache[k] = { url: cluSVG(colors.pin, colors.onPin, colors.bg, p.n.toLocaleString("hu-HU"), d), scaledSize: new google.maps.Size(d, d), anchor: new google.maps.Point(d / 2, d / 2) }; }
     const fill = cls === "next" ? colors.amber : cls === "none" ? colors.grey : colors.pin, ink = cls === "next" ? colors.onAmber : colors.onPin;
     if (p.dot || cls === "none") return iconCache[k] = { url: dotSVG(fill, colors.bg, cls === "none" ? 4.5 : p.sel ? 7 : 6), scaledSize: new google.maps.Size(20, 20), anchor: new google.maps.Point(10, 10) };
-    const sv = pinSVG(fill, ink, p.label, p.sel, colors.pin);
-    return iconCache[k] = { url: sv.url, scaledSize: new google.maps.Size(sv.w, sv.h), anchor: new google.maps.Point(sv.w / 2, sv.h - 1) };
+    const sv = pinSVG(fill, ink, p.label, p.sel, colors.pin, p.side, p.sh);
+    return iconCache[k] = { url: sv.url, scaledSize: new google.maps.Size(sv.w, sv.h), anchor: new google.maps.Point(sv.ax, sv.ay) };
   };
   window.__initGoogle = () => {
     colors = pal();
@@ -1280,14 +1289,51 @@ function queueMarkers() {
 }
 // The selected church's label also names it: "18:00 Mátyás-templom".
 const shortName = n => n.length > 22 ? n.slice(0, 21).trimEnd() + "…" : n;
-// Whether a circle (world pixels at zoom z) would touch the pass's label: a box about as wide as its text, standing
-// on the church's point (the label's pointer). Never true without a pass on the map.
-const SPLIT_MAX = 9;
-function passClear(pass, inView, z) {
-  if (!pass || !inView.some(r => r.c.id === pass.c.id)) return () => false;
-  const [px, py] = worldPx(pass.c.lat, pass.c.lon, z), w = 16 + (showT(pass.i.t) + " " + shortName(pass.c.name)).length * 7.4, m = 4;
-  const l = px - w / 2 - m, rt = px + w / 2 + m, t = py - 32 - m, b = py + m;
-  return (x, y, r) => Math.hypot(Math.max(l - x, 0, x - rt), Math.max(t - y, 0, y - b)) < r;
+/* The pass's label goes on the side of its church that is free: above, as every pin, else right, left or below, with
+   its tail on the church. Boxes are in world pixels at the map's zoom (a label about 7.4px a letter, 23px tall, 6px
+   off its church). The visitor's dot must stay clear (it weighs most), then the other pins; a number circle the label
+   still covers moves off it, as it stands for an area, not one church. */
+const PIN_H = 23, PIN_GAP = 6, SH_TAIL = 14;
+const PLACES = [["up", ""], ["right", ""], ["left", ""], ["down", ""], ["up", "r"], ["up", "l"], ["down", "r"], ["down", "l"]];
+const placeKey = p => (p.side || "") + (p.sh || "");
+const labelW = s => 16 + s.length * 7.4;
+const unworld = (x, y, z) => { const k = 256 * 2 ** z, n = Math.PI - 2 * Math.PI * y / k; return [Math.atan(Math.sinh(n)) * 180 / Math.PI, x / k * 360 - 180]; };
+const overlap = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+function markerBox(p, z) {
+  const [x, y] = worldPx(p.lat, p.lon, z);
+  if (p.n) { const r = clusterSize(p.n) / 2; return [x - r, y - r, x + r, y + r]; }
+  if (p.dot) return [x - 8, y - 8, x + 8, y + 8];
+  const w = labelW(p.label); return [x - w / 2, y - PIN_GAP - PIN_H, x + w / 2, y];
+}
+function labelBox(p, [side, sh], z) {
+  const [x, y] = worldPx(p.lat, p.lon, z), w = labelW(p.label), h = PIN_H, g = PIN_GAP;
+  const l = sh === "r" ? x - SH_TAIL : sh === "l" ? x + SH_TAIL - w : x - w / 2;
+  return side === "up" ? [l, y - g - h, l + w, y - g] : side === "down" ? [l, y + g, l + w, y + g + h]
+    : side === "right" ? [x + g, y - h / 2, x + g + w, y + h / 2] : [x - g - w, y - h / 2, x - g, y + h / 2];
+}
+function placePass(list, v) {
+  const pp = list.find(p => p.next), z = v.zoom; if (!pp) return;
+  // What the map shows (its view is asked for 5% wider), less the search field, the mini pass and the buttons over it.
+  const [x1, y1] = worldPx(v.n, v.w, z), [x2, y2] = worldPx(v.s, v.e, z), cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, hw = (x2 - x1) / 2.2, hh = (y2 - y1) / 2.2, fp = fitPadding();
+  const shown = [cx - hw + fp.left, cy - hh + fp.top, cx + hw - fp.right, cy + hh - fp.bottom], area = b => (b[2] - b[0]) * (b[3] - b[1]);
+  const me = mine() && ORIGINS[S.origin], mp = me && worldPx(me[0], me[1], z), meBox = mp && [mp[0] - 10, mp[1] - 10, mp[0] + 10, mp[1] + 10];
+  const pins = list.filter(p => p !== pp && !p.n).map(p => markerBox(p, z)), circles = list.filter(p => p.n);
+  const cost = b => (meBox ? overlap(b, meBox) * 100 : 0) + (area(b) - overlap(b, shown)) * 10 + pins.reduce((a, o) => a + overlap(b, o) * 10, 0) + circles.reduce((a, p) => a + overlap(b, markerBox(p, z)), 0);
+  let best = PLACES[0], low = Infinity;
+  for (const place of PLACES) { const c = cost(labelBox(pp, place, z)); if (c < low) { low = c; best = place; } if (!c) break; }
+  [pp.side, pp.sh] = best;
+  // A number circle under the label, or under the visitor's dot, takes the shortest way out (the box grown by its
+  // radius and a margin).
+  const label = labelBox(pp, best, z);
+  for (const p of circles) {
+    const [x0, y0] = worldPx(p.lat, p.lon, z), m = clusterSize(p.n) / 2 + 4;
+    let x = x0, y = y0;
+    for (const [l, t, r, b] of meBox ? [label, meBox] : [label]) {
+      if (x <= l - m || x >= r + m || y <= t - m || y >= b + m) continue;
+      [x, y] = [[l - m, y], [r + m, y], [x, t - m], [x, b + m]].sort((a, c) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(c[0] - x, c[1] - y))[0];
+    }
+    if (x !== x0 || y !== y0) { [p.lat, p.lon] = unworld(x, y, z); p.key += `:${Math.round(x - x0)},${Math.round(y - y0)}`; }
+  }
 }
 function updateMarkers() {
   markerJob = null;
@@ -1320,18 +1366,15 @@ function updateMarkers() {
       if (!t) { kept.push(q); continue; }
       const n = t.g.length + q.g.length; t.x = (t.x * t.g.length + q.x * q.g.length) / n; t.y = (t.y * t.g.length + q.y * q.g.length) / n; t.g = t.g.concat(q.g);
     }
-    // The pass's label stays clear of number circles: a small group that would sit under it is shown as its churches'
-    // own markers (drawn beneath the pass); a bigger one stays a circle, beneath it as well.
-    const clear = passClear(pass, inView, z);
-    for (const { k, g, x, y } of kept) {
+    for (const { k, g } of kept) {
       if (g.length === 1) { list.push(one(g[0], false)); continue; }
-      if (g.length <= SPLIT_MAX && clear(x, y, clusterSize(g.length) / 2)) { for (const r of g) list.push(one(r, false)); continue; }
       let la = 0, lo = 0, s = 90, w = 180, n = -90, e = -180;
       for (const r of g) { const c = r.c; la += c.lat; lo += c.lon; s = Math.min(s, c.lat); n = Math.max(n, c.lat); w = Math.min(w, c.lon); e = Math.max(e, c.lon); }
       list.push({ key: `g${z}:${k}`, n: g.length, lat: la / g.length, lon: lo / g.length, b: { s, w, n, e }, cls: "on", label: "", dot: false, sel: false, next: false });
     }
   }
   if (selId && !list.some(p => p.sel)) { const c = BY_ID.get(selId); if (c) list.push(one({ c, di: dayInfoCached(c, dayContext(selDate())) }, true)); }
+  placePass(list, v);
   MapView.draw(list);
 }
 

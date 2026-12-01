@@ -283,9 +283,24 @@ a.ph-credit{text-decoration:none}
 .mk{position:relative;display:block;padding:4px 8px 3px;border-radius:8px;background:var(--pin);color:var(--on-pin);font:800 var(--fs-1)/1.2 var(--f-body);white-space:nowrap;
   box-shadow:0 2px 6px rgb(0 0 0 / .22)}
 .mk::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:inherit}
-.mk{border-top-color:var(--pin)}
-.mk.mk-next{background:var(--amber);border-top-color:var(--amber);color:var(--on-amber)}
-.mk.mk-none{background:var(--surface);color:var(--ink-2);border-top-color:var(--surface)}
+/* The pointer takes the label's colour from its (unpainted) border colour. */
+.mk{border-color:var(--pin)}
+.mk.mk-next{background:var(--amber);border-color:var(--amber);color:var(--on-amber)}
+.mk.mk-none{background:var(--surface);color:var(--ink-2);border-color:var(--surface)}
+/* The pass's label on another side of its church (app.js placePass), the pointer still on the church. */
+.mkwrap.side-down{transform:translate(-50%,6px)}
+/* …or, above or below, reaching out to the right (sh-r) or left (sh-l) of its pointer. */
+.mkwrap.sh-r{transform:translate(-14px,calc(-100% - 6px))}
+.mkwrap.sh-l{transform:translate(calc(-100% + 14px),calc(-100% - 6px))}
+.mkwrap.side-down.sh-r{transform:translate(-14px,6px)}
+.mkwrap.side-down.sh-l{transform:translate(calc(-100% + 14px),6px)}
+.sh-r .mk::after{left:14px}
+.sh-l .mk::after{left:calc(100% - 14px)}
+.mkwrap.side-right{transform:translate(6px,-50%)}
+.mkwrap.side-left{transform:translate(calc(-100% - 6px),-50%)}
+.side-down .mk::after{top:-5px;bottom:auto;border:5px solid transparent;border-top:0;border-bottom-color:inherit}
+.side-right .mk::after{left:-5px;top:50%;bottom:auto;margin:-5px 0 0;border:5px solid transparent;border-left:0;border-right-color:inherit}
+.side-left .mk::after{left:auto;right:-5px;top:50%;bottom:auto;margin:-5px 0 0;border:5px solid transparent;border-right:0;border-left-color:inherit}
 .mk.sel{outline:3px solid var(--pin);outline-offset:2px}
 .mkdot{width:11px;height:11px;border-radius:50%;border:2px solid var(--bg);background:var(--pin);transform:translate(-50%,-50%)}
 .mkdot.mk-next{width:15px;height:15px;background:var(--amber)}

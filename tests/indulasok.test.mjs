@@ -357,24 +357,26 @@ test("the map's amber pin is the pass's church from the visitor's own position, 
     assert.equal(await page.locator("#mapcard .mc-main .mc-t > span").textContent(), "Indulj 17:58 · szentmise · 140\u00a0m · 2\u00a0perc gyalog", "a number keeps its unit");
     assert.equal(await page.locator(".mk-next").first().evaluate(e => getComputedStyle(e).backgroundColor), AMBER);
     assert.equal(await page.locator(".mkclu, .mk-on").first().evaluate(e => getComputedStyle(e).backgroundColor), "rgb(19, 35, 63)", "the other markers are navy");
-    // The pass's pin is on top, no number circle sits under it, and the visitor's dot is drawn beneath the time pins
-    // (above the plain dots and circles), at street level and zoomed out.
+    // The pass's label is on top and stands on the side of its church that is free: it covers no other pin, no number
+    // circle and not the visitor's dot, which is drawn above every other pin; no two pins overlap. Zoomed out, the
+    // pass stays on top and the dot stays clear of it.
     const stack = () => page.evaluate(() => {
       const zi = e => +getComputedStyle(e.closest(".leaflet-marker-icon")).zIndex, box = e => e.getBoundingClientRect();
-      const next = document.querySelector(".mk-next"), me = document.querySelector(".me-dot"), b = box(next);
-      const others = [...document.querySelectorAll(".mk, .mkdot, .mkclu")].filter(e => e !== next);
-      return { zoom: MapView.view().zoom, top: others.every(e => zi(e) < zi(next)), meBelow: [...document.querySelectorAll(".mk.mk-on")].every(e => zi(me) < zi(e)),
-        meAbove: [...document.querySelectorAll(".mkdot, .mkclu")].every(e => zi(e) < zi(me)), labels: document.querySelectorAll(".mk.mk-on").length,
-        under: [...document.querySelectorAll(".mkclu")].filter(e => { const a = box(e); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }).map(e => e.textContent) };
+      const hit = (a, b) => { a = box(a); b = box(b); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; };
+      const next = document.querySelector(".mk-next"), me = document.querySelector(".me-dot"), pins = [...document.querySelectorAll(".mk.mk-on, .mk.mk-none")];
+      const others = [...document.querySelectorAll(".mk, .mkdot, .mkclu")].filter(e => e !== next), name = e => e.textContent || e.className;
+      return { zoom: MapView.view().zoom, top: others.every(e => zi(e) < zi(next)), meVisible: zi(me) < zi(next) && others.every(e => zi(e) < zi(me)) && !hit(me, next),
+        labels: pins.length, underLabel: others.filter(e => hit(e, next)).map(name),
+        pinsOverlap: pins.flatMap((a, i) => pins.slice(i + 1).filter(b => hit(a, b)).map(b => name(a) + "×" + name(b))) };
     });
     await page.waitForTimeout(600);
     let z = await stack();
     assert.ok(z.labels > 0, "time pins are drawn");
-    assert.deepEqual(z, { zoom: 13, top: true, meBelow: true, meAbove: true, labels: z.labels, under: [] });
+    assert.deepEqual(z, { zoom: 13, top: true, meVisible: true, labels: z.labels, underLabel: [], pinsOverlap: [] });
     for (const zoom of [12, 11]) {
       await page.locator("#zoom-out").click(); await page.waitForFunction(zoom => MapView.view().zoom === zoom, zoom); await page.waitForTimeout(600);
       z = await stack();
-      assert.deepEqual([z.zoom, z.top, z.meAbove, z.under], [zoom, true, true, []], `zoom ${zoom}: the pass on top, no circle under it`);
+      assert.deepEqual([z.zoom, z.top, z.meVisible, z.underLabel.filter(n => /^\d+$/.test(n))], [zoom, true, true, []], `zoom ${zoom}: the pass on top, the dot clear of it, no circle under it`);
     }
   } finally { await close(); }
 });
