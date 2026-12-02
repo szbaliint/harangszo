@@ -8,4 +8,16 @@ let pw;
 try { pw = require("playwright"); }
 catch (_) { pw = require(path.join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright")); }
 
-export const { chromium, devices } = pw;
+export const { devices } = pw;
+// The public pages speak the browser's language (lang.js: Hungarian for a Hungarian browser, English for any other),
+// and Playwright's browser is en-US. So a context or page is a Hungarian browser unless the test names another locale.
+export const chromium = {
+  name: () => pw.chromium.name(),
+  async launch(...args) {
+    const browser = await pw.chromium.launch(...args);
+    const newContext = browser.newContext.bind(browser), newPage = browser.newPage.bind(browser);
+    browser.newContext = (o = {}) => newContext({ locale: "hu-HU", ...o });
+    browser.newPage = (o = {}) => newPage({ locale: "hu-HU", ...o });
+    return browser;
+  },
+};

@@ -5,7 +5,7 @@
 <!-- Defence in depth: no inline event-handler attributes, no plugins, no <base> rewriting. -->
 <meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Rólunk és GYIK – Harangszó</title>
+<title data-en="About &amp; FAQ – Harangszó">Rólunk és GYIK – Harangszó</title>
 <meta name="description" content="Kik készítik a Harangszót, honnan jönnek az időpontok, mikor frissülnek, hogyan jelezhetsz hibát, és válaszok a gyakori kérdésekre.">
 <meta name="theme-color" content="#13233f">
 <meta name="theme-color" content="#13233f" media="(prefers-color-scheme: dark)">
@@ -17,31 +17,94 @@
 html,body{height:auto}
 body{overflow:auto;line-height:1.6}
 </style>
+<!-- Hungarian or English (lang.js, the same choice as the map's): the page holds both, [data-l] shows one. -->
+<script src="lang.js"></script>
 </head>
 <body>
 <header class="lg-head"><div class="lg-in">
-  <div class="lg-top"><a class="bbtn lg-back" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>Vissza a térképhez</a><a class="lg-brand" href="./">Harangszó</a></div>
-  <h1>Rólunk és GYIK</h1>
-  <p class="lg-meta">Kik készítik, honnan jönnek az időpontok, és válaszok a gyakori kérdésekre.</p>
+  <div class="lg-top"><a class="bbtn lg-back" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg><span data-l="hu">Vissza a térképhez</span><span data-l="en">Back to the map</span></a>
+    <p class="langsw" role="group" aria-label="Nyelv · Language"><a href="?lang=hu" hreflang="hu" lang="hu" data-setlang="hu" aria-label="HU, magyar">HU</a><span aria-hidden="true">·</span><a href="?lang=en" hreflang="en" lang="en" data-setlang="en" aria-label="EN, English">EN</a></p>
+    <a class="lg-brand" href="./">Harangszó</a></div>
+  <h1><span data-l="hu">Rólunk és GYIK</span><span data-l="en">About &amp; FAQ</span></h1>
+  <p class="lg-meta"><span data-l="hu">Kik készítik, honnan jönnek az időpontok, és válaszok a gyakori kérdésekre.</span><span data-l="en">Who makes it, where the times come from, tips for visitors, and answers to common questions.</span></p>
 </div></header>
 <main class="lg">
-  <ul class="lg-toc" aria-label="Tartalom">
-    <li><a href="#kik">Kik vagyunk</a></li>
-    <li><a href="#forrasok">Honnan jönnek az adatok</a></li>
-    <li><a href="#frissites">Mikor frissül</a></li>
-    <li><a href="#hiba">Ha hibát találsz</a></li>
-    <li><a href="#gyik">Gyakori kérdések</a></li>
+  <ul class="lg-toc" aria-label="Tartalom · Contents">
+    <li><a href="#kik"><span data-l="hu">Kik vagyunk</span><span data-l="en">Who we are</span></a></li>
+    <li><a href="#latogatoknak"><span data-l="hu">Látogatóknak</span><span data-l="en">For visitors</span></a></li>
+    <li><a href="#forrasok"><span data-l="hu">Honnan jönnek az adatok</span><span data-l="en">Where the data comes from</span></a></li>
+    <li><a href="#frissites"><span data-l="hu">Mikor frissül</span><span data-l="en">When it is updated</span></a></li>
+    <li><a href="#hiba"><span data-l="hu">Ha hibát találsz</span><span data-l="en">If you find a mistake</span></a></li>
+    <li><a href="#gyik"><span data-l="hu">Gyakori kérdések</span><span data-l="en">Frequently asked questions</span></a></li>
   </ul>
 
-  <h2 id="kik">Kik vagyunk</h2>
+  <section id="kik">
+  <div data-l="hu">
+  <h2>Kik vagyunk</h2>
   <p>A Harangszó egy ingyenes, nem kereskedelmi célú, önkéntes alapon működő weboldal. Azért készül, hogy bárki néhány
     pillanat alatt megtalálja, hol és mikor van a közelében szentmise, gyónás vagy szentségimádás, Magyarország bármelyik
     római vagy görögkatolikus templomában.</p>
   <p>A Harangszó <strong>nem a Magyar Katolikus Egyház, egy egyházmegye vagy plébánia hivatalos oldala</strong>, és nem
     is beszél a nevükben. Hirdetés nincs rajta, a látogatókat nem azonosítjuk. Az üzemeltető nevét és elérhetőségét az
     <a href="jogi.html#impresszum">Impresszumban</a> találod.</p>
+  </div>
+  <div data-l="en">
+  <h2>Who we are</h2>
+  <p>Harangszó (Hungarian for “the sound of the bell”) is a free, non-commercial website run by volunteers. It is made
+    so that anyone can find, in a few moments, where and when there is Mass, confession or adoration nearby, in any Roman
+    or Greek Catholic church in Hungary.</p>
+  <p>Harangszó is <strong>not an official website of the Catholic Church in Hungary, of a diocese or of a parish</strong>,
+    and it does not speak for them. It carries no advertising, and we do not identify visitors. The operator's name and
+    contact details are in the <a href="jogi.html#impresszum">Imprint</a>.</p>
+  </div>
+  </section>
 
-  <h2 id="forrasok">Honnan jönnek az adatok</h2>
+  <section id="latogatoknak">
+  <div data-l="hu">
+  <h2>Látogatóknak</h2>
+  <p>A Harangszó angolul is használható: a kezdőképernyő alján, számítógépen a felső sávban, a HU · EN kapcsolóval
+    válthatsz nyelvet. Ezt a részt külföldi vendégeinknek is megmutathatod.</p>
+  <h3>Szentmise angolul és más nyelveken</h3>
+  <p>Magyarországon a szentmisék többsége magyar nyelvű, de néhány templomban más nyelven is misét mondanak. Az
+    <a href="./#k=nyelv:en">angol nyelvű szentmise</a> keresés a legközelebbi napot mutatja, amikor van ilyen; a
+    <a href="./#gyors">Gyors keresések</a> között minden nyelvet felsorolunk, amelyről tudunk, a templomok számával.</p>
+  <h3>Mise vagy templomlátogatás?</h3>
+  <p>A Harangszón látható időpont szertartás: ilyenkor a templom imádságra van nyitva, nem turistalátogatásra. A
+    szentmisére nem kell jegy, és bárki eljöhet. Egyes ismert templomokban a turistalátogatás belépőjegyes, ez azonban
+    független a szertartásoktól, amelyek ingyenesek.</p>
+  <p>Érkezz néhány perccel korábban, öltözz illően (a takart váll és térd jó választás), némítsd el a telefonod, és a
+    szertartás alatt ne fényképezz. Ha körül szeretnél nézni a templomban, azt a mise előtt vagy után tedd.</p>
+  <h3>Az időpontok változhatnak</h3>
+  <p>Az időpontok a plébániáktól, a hívektől és nyilvános forrásokból származnak, és változhatnak, különösen ünnepeken
+    és nyáron. Fontos alkalom előtt kérdezd meg a plébániát: a templom oldalán megtalálod a telefonszámát és a honlapját,
+    ha ismerjük.</p>
+  </div>
+  <div data-l="en">
+  <h2>For visitors</h2>
+  <p>Harangszó works in English as well as Hungarian: switch with HU · EN at the bottom of the home screen, or in the top
+    bar on a computer.</p>
+  <h3>Mass in English and other languages</h3>
+  <p>Most Masses in Hungary are said in Hungarian, but some churches also hold Mass in other languages.
+    <a href="./#k=nyelv:en">Mass in English</a> shows the nearest day with one, and <a href="./#gyors">Quick searches</a>
+    lists every language we know of, with the number of churches. Even at a Mass in Hungarian you can follow along: the
+    order of the Mass is the same everywhere. In a Greek Catholic church the service is the Divine Liturgy of the
+    Byzantine rite.</p>
+  <h3>Mass or sightseeing?</h3>
+  <p>A time on Harangszó is a service: the church is open for worship then, not for a tour. You don't need a ticket for
+    Mass, and everyone is welcome. Some well-known churches charge for sightseeing visits; that is separate from the
+    services, which are free.</p>
+  <p>Come a few minutes early, dress respectfully (covered shoulders and knees are a safe choice), silence your phone and
+    don't take photos during the service. If you would like to look around the church, do it before or after Mass.</p>
+  <h3>Times can change</h3>
+  <p>The times come from parishes, churchgoers and public sources, and they can change, especially on feast days and in
+    summer. Before an important occasion, check with the parish: a church's page shows its phone number and website when
+    we know them.</p>
+  </div>
+  </section>
+
+  <section id="forrasok">
+  <div data-l="hu">
+  <h2>Honnan jönnek az adatok</h2>
   <ul>
     <li><strong>A plébániák saját feltöltése.</strong> Ahol a plébánia maga gondozza a templom adatait a plébániai
       felületen, ott a templom oldalán ez áll: „A plébánia adatai szerint”, a frissítés napjával. Ezeket az adatokat az
@@ -57,8 +120,31 @@ body{overflow:auto;line-height:1.6}
     <li><strong>A hívek javaslatai</strong>, amelyeket a templom oldalán a Javítás gombbal küldenek be; mielőtt
       megjelennek, egy szerkesztő ellenőrzi őket.</li>
   </ul>
+  </div>
+  <div data-l="en">
+  <h2>Where the data comes from</h2>
+  <ul>
+    <li><strong>The parishes' own updates.</strong> Where a parish looks after its church's details itself, on the parish
+      portal, the church's page says “From the parish”, with the date of the update. Automatic imports no longer
+      overwrite these.</li>
+    <li><strong>miserend.hu</strong>: most public Mass schedules started from here.</li>
+    <li><strong>Websites of dioceses and religious orders</strong>, for example the schedule of the Diocese of
+      Székesfehérvár and the weekly schedule (PDF) of the Franciscans in Pest.</li>
+    <li><strong>OpenStreetMap</strong>: where the churches are on the map (© OpenStreetMap contributors).</li>
+    <li><strong>Wikimedia Commons</strong>: some of the church photos, under free licences; the author and licence are
+      shown on every photo. The other photos are uploaded by the parishes.</li>
+    <li><strong>igenaptar.katolikus.hu</strong>: the day's reading references (for example “Mt 8,5-11”) and the liturgical
+      name of the day. The “Today's Gospel” link goes there (the page is in Hungarian); we do not store the text of
+      Scripture.</li>
+    <li><strong>Churchgoers' suggestions</strong>, sent with the Suggest button on a church's page; an editor checks them
+      before they appear.</li>
+  </ul>
+  </div>
+  </section>
 
-  <h2 id="frissites">Mikor frissül</h2>
+  <section id="frissites">
+  <div data-l="hu">
+  <h2>Mikor frissül</h2>
   <ul>
     <li>Amit egy plébánia ment, az azonnal látszik a térképen.</li>
     <li>A pesti ferencesek heti miserendje és a napi olvasmányok minden nap maguktól frissülnek.</li>
@@ -66,15 +152,41 @@ body{overflow:auto;line-height:1.6}
       indított frissítéssel vesszük át.</li>
     <li>A templom oldalának alján mindig ott van, honnan valók az időpontok és mikor frissültek utoljára.</li>
   </ul>
+  </div>
+  <div data-l="en">
+  <h2>When it is updated</h2>
+  <ul>
+    <li>Whatever a parish saves shows on the map at once.</li>
+    <li>The Franciscans' weekly schedule and the daily readings update by themselves every day.</li>
+    <li>Data from miserend.hu, the diocesan websites, OpenStreetMap and Wikimedia Commons is taken over from time to
+      time, in updates started by hand.</li>
+    <li>The foot of every church's page says where its times come from and when they were last updated.</li>
+  </ul>
+  </div>
+  </section>
 
-  <h2 id="hiba">Ha hibát találsz</h2>
+  <section id="hiba">
+  <div data-l="hu">
+  <h2>Ha hibát találsz</h2>
   <p>Minden templom oldalán van egy <strong>Javítás</strong> gomb. Írd le röviden, mi változott, például: „szerdánként
     17:00 és 18:00 között is gyóntatnak”. Egy szerkesztő ellenőrzi, és ha rendben van, beírja. Elérhetőséget nem kell
     megadnod; ha megadod, csak akkor keresünk, ha vissza kell kérdeznünk.</p>
   <p>Általános visszajelzést, ötletet vagy kérdést a <span class="lg-todo" data-op="email">[KAPCSOLATI E-MAIL CÍM]</span>
     címre írhatsz.</p>
+  </div>
+  <div data-l="en">
+  <h2>If you find a mistake</h2>
+  <p>Every church's page has a <strong>Suggest</strong> button. Write briefly what has changed, for example: “there is
+    also confession on Wednesdays between 17:00 and 18:00”; English is fine. An editor checks it and, if it is right,
+    enters it. You don't have to give any contact details; if you do, we only get in touch if we need to ask you
+    something.</p>
+  <p>For general feedback, ideas or questions, write to <span class="lg-todo" data-op="email">[CONTACT EMAIL ADDRESS]</span>.</p>
+  </div>
+  </section>
 
-  <h2 id="gyik">Gyakori kérdések</h2>
+  <section id="gyik">
+  <div data-l="hu">
+  <h2>Gyakori kérdések</h2>
   <h3>Hivatalos egyházi oldal a Harangszó?</h3>
   <p>Nem. Önkéntesek készítik, ingyenes, és nem egy egyházi intézmény oldala. A plébániák viszont maguk is
     szerkeszthetik rajta a templomuk adatait, és ahol ezt megteszik, az oldal jelzi.</p>
@@ -94,8 +206,32 @@ body{overflow:auto;line-height:1.6}
   <p>A <a href="plebania.html">plébániai felületen</a> regisztrálj, és kérj hozzáférést a templomhoz. Jóváhagyás után
     egyszerű kérdésekkel beírhatjátok a heti rendet, az ünnepeket, az eseményeket és egy fotót; amit mentetek, az azonnal
     megjelenik a térképen.</p>
+  </div>
+  <div data-l="en">
+  <h2>Frequently asked questions</h2>
+  <h3>Is Harangszó an official church website?</h3>
+  <p>No. Volunteers make it, it is free, and it is not the website of any church institution. Parishes can, however,
+    edit their own church's details on it, and where they do, the page says so.</p>
+  <h3>Why is a time missing, or different from the notice on the church door?</h3>
+  <p>The data comes from several places and is not complete for every church: many churches have no times at all yet
+    (the church's page says so). On feast days, in the holidays or for unexpected reasons the schedule can also differ.
+    If you know the right time, send it with the Suggest button. Before an important occasion, check with the parish.</p>
+  <h3>How up to date is the data?</h3>
+  <p>It differs from church to church. The foot of a church's page shows where its times come from and when they were
+    updated; the churches looked after by their own parish are the most up to date.</p>
+  <h3>Does the site track me? Do I need to register?</h3>
+  <p>There is nothing to register for, and we use no cookies. We only keep anonymous daily totals (for example how many
+    times a church's page was opened), which cannot tell who you are; you can turn them off too. Your location is used
+    only by your phone, to work out distances; we never receive it. Details are in the
+    <a href="jogi.html#adatkezeles">privacy notice</a>.</p>
+  <h3>How can our parish edit its own schedule?</h3>
+  <p>Register on the <a href="plebania.html">parish portal</a> (in Hungarian) and ask for access to your church. Once
+    approved, you can enter the weekly schedule, feasts, events and a photo by answering simple questions; whatever you
+    save appears on the map at once.</p>
+  </div>
+  </section>
 
-  <p class="lg-box">Impresszum, adatkezelés és felhasználási feltételek: <a href="jogi.html">Jogi információk</a>.</p>
+  <p class="lg-box"><span data-l="hu">Impresszum, adatkezelés és felhasználási feltételek: <a href="jogi.html">Jogi információk</a>.</span><span data-l="en">Imprint, privacy notice and terms of use: <a href="jogi.html">Legal information</a>.</span></p>
 </main>
 </body>
 </html>

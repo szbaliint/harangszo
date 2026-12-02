@@ -10,7 +10,7 @@
 const BUILD = "__BUILD__";
 const CACHE = "harangszo-" + BUILD;
 const FONT_CACHE = "harangszo-fonts-2";
-const SHELL = ["./", "index.html", "styles.css", "app.js", "analytics.js", "calendar.js", "data.js", "config.js", "manifest.webmanifest",
+const SHELL = ["./", "index.html", "styles.css", "lang.js", "app.js", "analytics.js", "calendar.js", "data.js", "config.js", "manifest.webmanifest",
   "icons/bell.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon-180.png"];
 // Every face the map can use (Overpass; latin-ext carries Hungarian ő ű), so it reads the same offline.
 const FONTS = ["fonts/overpass-latin.woff2", "fonts/overpass-latin-ext.woff2"];

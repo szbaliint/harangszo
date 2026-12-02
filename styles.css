@@ -137,6 +137,20 @@ a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 .about p{margin:0}
 .about a{color:var(--ink-2);font-weight:600}
 .app:not([data-view="most"]):not([data-view="saved"]) .about{display:none}
+/* The language switch "HU · EN" (lang.js): the current language in ink and not a link-looking word, the other an
+   underlined link; each reaches 44px to tap without spreading the words apart. In the footer, in the desktop top bar
+   (on the board: white and muted) and in the reading pages' header. Until app.js has put index.html's own text into
+   English, that text waits hidden, so it never flashes Hungarian first. */
+.langsw{display:flex;align-items:center;gap:7px;margin:0;font:600 var(--fs-1)/1.2 var(--f-body);color:var(--ink-3)}
+.langsw a{position:relative;color:var(--ink-2);font-weight:600}
+.langsw a::before{content:"";position:absolute;inset:-15px -8px}
+.langsw a[aria-current="true"]{color:var(--ink);font-weight:700;text-decoration:none;cursor:default}
+.langsw-top{display:none}
+.lg-head .langsw,.langsw-top{color:var(--on-board-2);font-size:14px}
+.lg-head .langsw a,.langsw-top a{color:var(--on-board-2)}
+.lg-head .langsw a[aria-current="true"],.langsw-top a[aria-current="true"]{color:#ffffff}
+.langsw-top :focus-visible{outline-color:var(--amber)}
+html[lang="en"]:not(.i18n-on) :is([data-i18n],[data-i18n-html]){visibility:hidden}
 
 /* ===== The board's header (Indulások, Keresés, Mentett, Térkép on desktop) ===== */
 .bhead{background:var(--board);color:var(--on-board);padding:calc(18px + env(safe-area-inset-top,0px)) 20px 18px}
@@ -484,12 +498,17 @@ h1.q-title{margin-top:16px}
 .lg-head{background:var(--board);color:var(--on-board)}
 .lg-in{max-width:720px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 24px max(20px,env(safe-area-inset-left,0px))}
 .lg-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.lg-top .langsw{margin-left:auto}
 .lg-back{text-decoration:none}
 .lg-brand{color:var(--on-board-2);font-family:var(--f-display);font-size:17px;font-weight:800;line-height:1.2;text-decoration:none}
 .lg-head :focus-visible{outline-color:var(--amber)}
 .lg-head h1{margin:16px 0 0;color:var(--on-board);font-family:var(--f-display);font-size:28px;font-weight:800;line-height:1.12;letter-spacing:-.01em;text-wrap:balance}
 .lg-meta{margin:6px 0 0;color:var(--on-board-2);font-size:14px;font-weight:600;line-height:1.35}
 .lg{max-width:720px;margin:0 auto;padding:12px max(20px,env(safe-area-inset-right,0px)) 80px max(20px,env(safe-area-inset-left,0px));font-size:15px}
+/* Both languages are in the page, one section at a time: <section id> (the anchor, the same in both) holds a
+   <div data-l="hu"> and a <div data-l="en">; only the page's language shows (lang.js sets <html lang>). */
+html[lang="en"] [data-l="hu"],html:not([lang="en"]) [data-l="en"]{display:none!important}
+.lg section[id]{scroll-margin-top:16px}
 .lg h2{margin:44px 0 10px;padding-top:22px;border-top:1px solid var(--line);font-family:var(--f-display);font-size:22px;font-weight:800;line-height:1.2;letter-spacing:-.01em;scroll-margin-top:16px}
 .lg h3{margin:28px 0 6px;font-family:var(--f-display);font-size:17px;font-weight:800;line-height:1.3}
 .lg p,.lg li{color:var(--ink-2)}
@@ -502,7 +521,7 @@ h1.q-title{margin-top:16px}
 /* Contents: board rows, a drawn chevron at the end */
 .lg .lg-toc{margin:12px 0 6px;padding:0;list-style:none}
 .lg .lg-toc li{margin:0}
-.lg-toc+h2{margin-top:36px;padding-top:0;border-top:0}
+.lg-toc+h2,.lg-toc+section>div>h2:first-child{margin-top:36px;padding-top:0;border-top:0}
 .lg-toc a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:4px 0;border-bottom:1px solid var(--line);color:var(--ink);font-size:17px;font-weight:700;text-decoration:none}
 .lg-toc li:first-child a{border-top:1px solid var(--line)}
 .lg-toc a::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border-top:2px solid var(--ink-2);border-right:2px solid var(--ink-2);transform:rotate(45deg)}
@@ -546,6 +565,12 @@ form.suggest .muted{margin:0}
   .tab{flex-direction:row;gap:7px;border-radius:10px;color:var(--on-board-2);font-size:14px;transition:background-color .2s var(--ease),color .2s var(--ease)}
   .tab svg{width:18px;height:18px}
   .tab[aria-pressed="true"]{background:var(--board-2);color:#ffffff}
+  /* The top bar also holds the language switch: the tabs share what is left, none narrower than its own label. The
+     room comes from the (invisible) gaps between the tabs, given back as each tab's own padding, so a pressed tile
+     keeps its breathing room around the icon and the word. */
+  .tabs{gap:0;padding-left:8px;padding-right:8px}
+  .tab{min-width:max-content;padding:0 4px}
+  .langsw-top{display:flex;flex:none;gap:4px;padding:0 4px 0 6px;font-size:var(--fs-1)}
   .bhead{padding-top:6px}
   .d-top{padding-top:4px}
   .app .mapui{visibility:visible;left:420px}

@@ -37,7 +37,7 @@ Success: a believer finds a correct, upcoming time near them in a few seconds; p
 ## Operating Context
 
 - Phone in hand outside or on the way, often in sunlight or in a dark church; laptop for parish offices and the admin.
-- Hungarian only; Hungarian dates and 24-hour times; Hungarian church vocabulary (szentmise, gyóntatás, szentségimádás, rorate, búcsú, előesti mise, ünnepi miserend).
+- Hungarian, with an English UI for visitors (the public map, rolunk.html and jogi.html; HU · EN switch, chosen from the browser's language; the parish portal and admin stay Hungarian); 24-hour times; Hungarian church vocabulary (szentmise, gyóntatás, szentségimádás, rorate, búcsú, előesti mise, ünnepi miserend) and its plain English equivalents (Mass, confession, adoration, Divine Liturgy). Parish-entered text is shown as entered, never machine-translated.
 - Data comes from parish uploads, believers' suggestions, miserend.hu, diocesan sites, the Franciscans' weekly PDF and OpenStreetMap locations. Many churches (~1/3) still have no times.
 
 ## Capabilities and Constraints

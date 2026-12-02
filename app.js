@@ -21,10 +21,261 @@ const LIST_LIMIT = 60;
 const CACHE_KEY = "harangszo-data-v2";
 const C = window.LitCal;
 
+/* ---------- Language: Hungarian or English (lang.js chooses it; T holds the words) ----------
+   Every string the app shows is in T, in Hungarian and in English: a plain string, or a function for one with numbers,
+   dates or names in it; tr("key", …) gives it in the current language (a key missing from T.en falls back to T.hu, and a
+   test checks that none is missing). What parishes and imports enter (church names, notes, events, own feasts) is shown
+   as entered, never translated; the calendar's own words (feasts, seasons, kinds of Mass, languages) are in calendar.js
+   in both languages (`en` fields, tagLabel(t, "en")).
+   To add a string: a key in T.hu and in T.en, then tr("key") where it is shown. Static text in index.html carries
+   data-i18n="key" (its text), data-i18n-html="key" (our own markup, never data) or data-i18n-aria="key" (aria-label).
+   The "HU · EN" switch changes the language in place: the static text, the board and the open page are drawn again. */
+// A number and its unit never part at a line break: "140 m", "1,3 km", "7 p", "2 perc" (a no-break space).
+const NB = "\u00a0";
+let LANG = window.Lang && window.Lang.get() === "en" ? "en" : "hu";
+const HU_DAYS = ["Vasárnap", "Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek", "Szombat"];
+const EN_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const HU_MON = ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."];
+const EN_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const HU_MONTHS = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
+const EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// English: "1st", "22nd", "33rd" (Sundays in Ordinary Time), "First"… "Seventh" (Sundays of Advent, Lent, Easter); "1 church", "2 churches".
+const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const ORDW_EN = ["", "First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh"];
+const pl = (n, one, many) => n === 1 ? one : many;
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const T = {
+  hu: {
+    // Dates: "nov. 25.", "2026. nov. 25.", "Szerda, nov. 25.", "Szerda, november 25."; the week table's "Hét."
+    days: HU_DAYS, dayShort: ["V", "H", "K", "Sze", "Cs", "P", "Szo"], mon: HU_MON, months: HU_MONTHS,
+    sd: d => `${HU_MON[d.getMonth()]} ${d.getDate()}.`, sdY: d => `${d.getFullYear()}. ${HU_MON[d.getMonth()]} ${d.getDate()}.`,
+    head: d => `${HU_DAYS[d.getDay()]}, ${HU_MON[d.getMonth()]} ${d.getDate()}.`, dayLong: d => `${HU_DAYS[d.getDay()]}, ${HU_MONTHS[d.getMonth()]} ${d.getDate()}.`,
+    day3: dow => HU_DAYS[dow].slice(0, 3) + ".", weekday: dow => HU_DAYS[dow].toLowerCase(),
+    today: "Ma", tomorrow: "Holnap", todayLc: "ma", tomorrowLc: "holnap", everyDay: "minden nap", and: " és ",
+    num: "hu-HU",
+    // The church year: "Évközi 34. hét", "Advent 1. vasárnapja"…
+    litWeek: (s, n) => ({ advent: `Advent ${n}. hete`, christmas: "Karácsonyi idő", ash: "Nagyböjt", lent: `Nagyböjt ${n}. hete`, holy: "Nagyhét",
+      octave: "Húsvét nyolcada", easter: `Húsvéti idő ${n}. hete`, ordinary: `Évközi ${n}. hét` })[s],
+    sunday: (s, n) => ({ advent: `Advent ${n}. vasárnapja`, lent: `Nagyböjt ${n}. vasárnapja`, easter: `Húsvét ${n}. vasárnapja`, ordinary: `Évközi ${n}. vasárnap` })[s] || null,
+    trinity: "Szentháromság vasárnapja", sundayIs: s => "vasárnap: " + s,
+    // Numbers and times: "1,3 km", "7 p", "42 perc", "1 óra 12 p", "gyónás 18:15-ig".
+    dec: ",", walkShort: n => `${n}${NB}p`, walkLong: n => `${n}${NB}perc gyalog`, walkAria: n => `${n}${NB}perc séta`, minutes: n => `${n}${NB}perc`,
+    until: tm => `${tm}-ig`, untilRe: / (\d\d:\d\d-ig)$/, wait: (h, m) => `${h}${NB}óra${m ? " " + m + NB + "p" : ""}`,
+    inLong: d => d < 60 ? `${d}${NB}perc múlva` : `${Math.floor(d / 60)}${NB}óra${d % 60 ? ` ${d % 60}${NB}perc` : ""} múlva`,
+    // The status chip and the pass's status line.
+    stNow: "most tart", stLeaveNow: "indulj most", stLeave: tm => "indulj " + tm, stSoon: "most", stAt: tm => tm + "-kor", stLeaveAt: tm => "indulás " + tm + "-kor",
+    passNow: "Most tart", passNext: "Következő", passLeaveNow: "Indulj most", passLeave: tm => "Indulj " + tm,
+    // Kinds: the pass and the day's list (kindName), the board's grey line (kindShort), a list's word (kindWord).
+    massName: "Szentmise", liturgyName: "Szent Liturgia", vigilName: "Előesti szentmise", rorateName: "Rorate szentmise", confName: "Gyóntatás",
+    adorName: "Szentségimádás", devotionName: "Ájtatosság", prayerLabel: "Imaóra, ájtatosság", eventLabel: "Esemény", rorateLabel: "Rorate",
+    massShort: "szentmise", vigilShort: "előesti szentmise", rorateShort: "rorate szentmise", confShort: "gyónás", adorShort: "szentségimádás",
+    kindWord: { mass: "mise", rorate: "rorate", conf: "gyónás", ador: "szentségimádás", prayer: "ájtatosság", ev: "esemény" }, liturgyWord: "liturgia",
+    rite: { gk: "görögkatolikus", rk: "római katolikus" }, validSunday: "vasárnapra érvényes",
+    cel: n => "Celebrál: " + n, place: p => "Helyszín: " + p, heldBy: n => n + " tartja",
+    // Opening hours.
+    openServices: "Szertartásokkor nyitva", closedToday: "Ma zárva", openUntil: tm => "Nyitva " + tm + "-ig", opensAt: tm => "Nyit " + tm + "-kor", closed: "Zárva",
+    hoursServices: "Szertartásokkor",
+    // Indulások.
+    departures: "Indulások", myLocation: "Saját helyzetem", yourPlace: "a helyzeted", segAria: "Alkalom",
+    seg: ["Mind", "Mise", "Gyónás", "Szentség&shy;imádás"], weekSeg: ["Mise", "Gyónás", "Szentség&shy;imádás"],
+    colTime: "Idő", colChurch: "Templom", colWalk: "Séta", colStatus: "Állapot", colDist: "Távolság", rowsAria: "Ma még a közelben",
+    origin: "Kiindulópont", originMe: "A helyzetem", originAsk: "Saját helyzetem…", dirs: "Útvonal", churchPage: n => n + ": a templom oldala",
+    whatMass: "szentmise", whatConf: "gyóntatás", whatAdor: "szentségimádás", whatAny: "szentmise vagy gyóntatás",
+    noChurchH: "A közelben nincs ismert templom", noChurchP: km => `${km}${NB}km-en belül nincs templom a listánkban. Válassz másik kiindulópontot lent, vagy keress települést.`,
+    noMoreH: "Ma már nincs több indulás", noMoreP: w => `A közelben ma már nincs ismert ${w}. A templomok heti rendjét a Keresésben találod, ott holnapot is választhatsz.`,
+    nothingElseH: "Utána ma már nincs más", nothingElseP: w => `Ennél később ma nincs ismert ${w} a közelben.`,
+    gospelToday: "Mai evangélium", gospel: "Evangélium", gospelLang: "", newTab: " (új lapon, igenaptar.katolikus.hu)",
+    // Keresés and its lists.
+    search: "Keresés", loading: "Templomok betöltése…", placeholder: "Templom vagy település", searchSr: "Templom vagy település keresése",
+    results: "Találatok", nearby: "A közelben",
+    summary: (n, conf, today, summer, from) => `${num(n)} templom · ${conf} helyen gyóntatnak ${today ? "ma" : "aznap"} · ${summer ? "nyári" : "téli"} időszámítás · távolság: ${from}`,
+    feastLine: names => `Ünnep: ${names}. Ahol a templom megadta, az ünnepi miserend látszik.`,
+    noMatch: "Nincs a szűrőknek megfelelő templom. Próbálj másik napot, vagy kapcsolj ki egy szűrőt.",
+    more: n => `További ${num(n)} templom. Írj be egy települést, vagy válassz másik kiindulópontot.`,
+    noTimes: "még nincs időpont", noMoreToday: "ma már nincs", noneThatDay: "nincs alkalom",
+    fDay: "Nap", fDate: "Dátum", fDateAria: "Dátum: bármelyik nap egy éven belül", moreFilters: "További szűrők", fFrom: "Távolság innen",
+    fTag: "A mise jellege", fTagAny: "Bármilyen mise", fStart: "Kezdés", fOpen: "Most nyitva", fEv: "Esemény a héten", fRorate: "Rorate",
+    fromOpts: [[0, "Bármikor"], [720, "12 órától"], [960, "16 órától"], [1020, "17 órától"], [1080, "18 órától"], [1320, "22 órától"]],
+    quick: "Gyors keresések", quickSub: "vasárnap, este, gyónás, ünnepek, idegen nyelven",
+    // Gyors keresések.
+    presetTitle: { vasarnap: "Vasárnapi szentmise", "szombat-este": "Szombat esti (előesti) szentmise", este: "Esti szentmise", gyonas: "Gyónás",
+      szentsegimadas: "Szentségimádás", rorate: "Rorate, adventi hajnali mise", ejfeli: "Éjféli mise szenteste", karacsony: "Karácsony napja", husvet: "Húsvétvasárnap" },
+    presetsLine: "Kész keresések egy koppintásra. Mindegyiknek saját linkje van, el is küldheted.", langsH: "Szentmise idegen nyelven",
+    churches: n => `${n}${NB}templom`, fromHour: m => ` ${Math.floor(m / 60)} órától`,
+    rorateSub: (a, b) => `csak adventben: ${a} – ${b}`,
+    rorateNote: d => `A rorate adventi hajnali mise. Advent első napja: ${d.getFullYear()}. ${HU_MONTHS[d.getMonth()]} ${d.getDate()}., itt az első adventi hétköznap látszik.`,
+    langNone: "Ilyen nyelvű misét még nem ismerünk.", langNotWeek: "A következő héten nem ismerünk ilyen nyelvű misét.", langNearest: w => "A legközelebbi nap, amikor van: " + w,
+    langTitle: label => cap(label) + " szentmise",
+    qFoot: `A keresések a templomok rendes heti miserendjét és ünnepi rendjét nézik. Fontos alkalom előtt kérdezd meg a plébániát. <a href="rolunk.html#latogatoknak">Tudnivalók látogatóknak</a>`,
+    // Mentett, Térkép.
+    saved: "Mentett", savedSub: (n, off, from) => `${n} templom · ${dayLabel(off).toLowerCase()} · távolság: ${from}`,
+    savedEmptyH: "Még nincs mentett templom", savedEmptyP: "A templom oldalán a Mentés gombbal teheted ide, és itt mindig kéznél lesz.",
+    map: "Térkép", mapHint: "Koppints egy templomra a térképen, vagy válassz a listából.", mcNone: "Ma már nincs több ismert szentmise vagy gyóntatás a közelben.",
+    geoNo: "Ez a böngésző nem adja meg a helyzetet. Válassz kiindulópontot.", geoWait: "Helymeghatározás…",
+    geoFail: "A helyzeted nem érhető el. Engedélyezd a böngészőben, vagy válassz kiindulópontot.",
+    // The church page.
+    back: "Vissza", fTime: "Idő", fKind: "Alkalom", fDist: "Táv", fWalk: "Séta",
+    noSchedule: "Ehhez a templomhoz még nincs feltöltött időpont. Ha tudod a miserendet, küldd be a Javítás gombbal.",
+    nothingMoreToday: "Ma már nincs több alkalom", nothingThisDay: "Nincs alkalom ezen a napon", noneAnnounced: "Nincs meghirdetett alkalom ezen a napon.",
+    byWeekly: "A templom heti miserendje szerint", source: "forrás", feastSched: "Ünnepi miserend", bySunday: "(vasárnapi rend szerint)", bySunday2: "vasárnapi rend szerint",
+    call: "Hívás", callAria: p => "Hívás: " + p, web: "Honlap", save: "Mentés", share: "Megosztás", suggest: "Javítás",
+    saveOn: "Eltávolítás a mentettek közül", saveOff: "Mentés a mentettek közé", onMap: "Térképen", dayAria: "Nap", otherDay: "Másik nap…", otherDayAria: "Másik nap",
+    approx: "A templom helye a térképen hozzávetőleges (a település közepe). Útvonaltervezés előtt ellenőrizd a címet.",
+    fWeekGeneral: "Általános heti rend", fWeek: "Heti rend", fDated: "A templom heti miserendje", fFeasts: "Ünnepek és advent", fEvents: "Események", fNote: "Megjegyzés",
+    weekSegAria: "A heti rend: alkalom", thDay: "Nap", thOpen: "Nyitva", thMass: "Szentmise", thLiturgy: "Liturgia", thConf: "Gyónás", thAdor: "Szentségimádás",
+    noHolidays: "ünnepnapokon nincs", devotionLc: "ájtatosság", adorLc: "szentségimádás", datedConf: "gyónás: ",
+    datedSource: "Forrás: <a href=\"{u}\" target=\"_blank\" rel=\"noopener noreferrer\">a templom heti miserendje (PDF)</a>",
+    rorateHead: (a, b) => `Rorate · advent idején (${a} – ${b})`,
+    feastTimes: { mass: "mise", conf: "gyónás", ador: "szentségimádás", rorate: "rorate" },
+    ordw: { 1: "első", 2: "második", 3: "harmadik", 4: "negyedik", 5: "ötödik", "-1": "utolsó" },
+    weeksExcept: (ords, dow) => "a hónap " + ords + " " + ["vasárnapja", "hétfője", "keddje", "szerdája", "csütörtöke", "péntekje", "szombatja"][dow] + " kivételével",
+    weeksOn: (ords, dow) => "a hónap " + ords + " " + ["vasárnapján", "hétfőjén", "keddjén", "szerdáján", "csütörtökén", "péntekjén", "szombatján"][dow],
+    every: n => ({ 2: "kéthetente", 3: "háromhetente", 4: "négyhetente" })[n] || n + " hetente", everyNext: d => ", legközelebb " + d,
+    seasonNow: names => `Most ${/^[aáeéiíoóöőuúüű]/i.test(names) ? "az" : "a"} <b>${names}</b> miserend érvényes.`,
+    seasonNext: (d, names) => ` Következő váltás: ${d} (${names} rend).`, byClock: "óraátállításhoz igazodva", byChurchYear: "az egyházi év szerint",
+    parishData: d => "A plébánia adatai szerint · frissítve " + d, srcLabel: "Forrás: ", updated: d => " · frissítve " + d,
+    honest: "Az időpontokat a plébániák és a hívek töltik fel, változhatnak. Fontos alkalom előtt kérdezd meg a plébániát.", whereFrom: "Honnan jönnek az adatok?",
+    sources: { szfvar: "Székesfehérvári Egyházmegye miserendje", miserend: "miserend.hu" },
+    copied: "Link másolva", copyFail: "A link másolása nem sikerült",
+    // Javítás (the suggestion sheet).
+    types: { conf: "Gyóntatási időpont", mass: "Mise időpont", hours: "Nyitvatartás", event: "Esemény", place: "Hely vagy egyéb" },
+    sWhat: "Mit javítanál?", sText: "Leírás", sPlaceholder: "Pl. Szerdánként 17:00–18:00 között is gyóntatnak, a hirdetőtábla szerint.",
+    sContact: "E-mail vagy telefon (nem kötelező, csak ha visszakérdeznénk)",
+    sLegal: `A beküldéssel hozzájárulsz, hogy a javaslatot és a megadott elérhetőséget az <a href="jogi.html#adatkezeles" target="_blank" rel="noopener">adatkezelési tájékoztató</a> szerint kezeljük.`,
+    sSend: "Javaslat beküldése", sChecked: "A javaslatot egy szerkesztő ellenőrzi, mielőtt megjelenik.",
+    sGithub: "A beküldés egy GitHub-hibajegyet nyit meg kitöltve (GitHub-fiók kell hozzá).", sShort: "Írj legalább pár szót arról, mi változott.",
+    sOpened: "Megnyitottuk a beküldő oldalt egy új lapon.", sSending: "Küldés…", sThanks: "Köszönjük! A javaslat ellenőrzésre vár.",
+    sFail: "Nem sikerült elküldeni. Ellenőrizd az internetkapcsolatot, és próbáld újra.",
+    // Loading, errors, the notice, the map.
+    errNoData: "Nincs internetkapcsolat, és még nincs elmentett templomlista ezen az eszközön. Csatlakozz az internethez, és frissítsd az oldalt.",
+    errLoad: "Nem sikerült betölteni a templomokat. Frissítsd az oldalt egy kicsit később.",
+    noticeLive: `<b>Fejlesztés alatt.</b> Az időpontokat a plébániák és a hívek töltik fel, így sok templomnál még hiányoznak. Indulás előtt ellenőrizd a plébánián.`,
+    noticeDemo: `<b>Bemutató.</b> A templomok valósak, de a mise-, gyóntatási és nyitvatartási időpontok kitalált mintaadatok. Indulás előtt mindig ellenőrizd a plébánián.`,
+    osmCredit: `Templomhelyek: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>`,
+    tileCredit: `&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-közreműködők &copy; <a href="https://carto.com/attributions">CARTO</a>`,
+    mapError: "<b>Térképhiba.</b> A Google Maps kulcs nem érvényes ehhez a címhez. Ellenőrizd a kulcs webhely-korlátozását.",
+    clusterAria: n => `${n} templom`, clusterTitle: n => `${n} templom – nagyíts rá`,
+    // index.html's own text (data-i18n…).
+    mapAria: "Magyarország térképe templomokkal", ctrlsAria: "Térkép vezérlői", zoomIn: "Nagyítás", zoomOut: "Kicsinyítés", mapcardAria: "Kiválasztott templom",
+    colAria: "Templomok", install: "Telepítés a kezdőképernyőre", about: "Rólunk és GYIK", parishes: "Plébániáknak: miserend feltöltése",
+    privacy: "Az oldal névtelen látogatási statisztikát készít, sütik és azonosítók nélkül.", legal: "Impresszum, adatkezelés, feltételek",
+    tabsAria: "Nézetek", offline: "Nincs internet · a lista működik", suggestH: "Pontosítás vagy új időpont", close: "Bezárás", installH: "Telepítés iPhone-ra",
+    installStep1: "Koppints a <b>Megosztás</b> gombra a Safari alsó sávjában.", installStep2: "Válaszd: <b>Főképernyőhöz adás</b>.",
+    update: "Új verzió érhető el ·", updateBtn: "Frissítés",
+  },
+  en: {
+    days: EN_DAYS, dayShort: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], mon: EN_MON, months: EN_MONTHS,
+    sd: d => `${d.getDate()} ${EN_MON[d.getMonth()]}`, sdY: d => `${d.getDate()} ${EN_MON[d.getMonth()]} ${d.getFullYear()}`,
+    head: d => `${EN_DAYS[d.getDay()]}, ${d.getDate()} ${EN_MON[d.getMonth()]}`, dayLong: d => `${EN_DAYS[d.getDay()]}, ${d.getDate()} ${EN_MONTHS[d.getMonth()]}`,
+    day3: dow => EN_DAYS[dow].slice(0, 3), weekday: dow => EN_DAYS[dow],
+    today: "Today", tomorrow: "Tomorrow", todayLc: "today", tomorrowLc: "tomorrow", everyDay: "every day", and: " and ",
+    num: "en-GB",
+    litWeek: (s, n) => ({ advent: `Week ${n} of Advent`, christmas: "Christmas Time", ash: "Lent", lent: `Week ${n} of Lent`, holy: "Holy Week",
+      octave: "Octave of Easter", easter: `Week ${n} of Easter`, ordinary: `Week ${n} in Ordinary Time` })[s],
+    sunday: (s, n) => ({ advent: `${ORDW_EN[n]} Sunday of Advent`, lent: `${ORDW_EN[n]} Sunday of Lent`, easter: `${ORDW_EN[n]} Sunday of Easter`, ordinary: `${ord(n)} Sunday in Ordinary Time` })[s] || null,
+    trinity: "Trinity Sunday", sundayIs: s => "This Sunday: " + s,
+    dec: ".", walkShort: n => `${n}${NB}min`, walkLong: n => `${n}${NB}min walk`, walkAria: n => `${n}${NB}min walk`, minutes: n => `${n}${NB}min`,
+    until: tm => `until ${tm}`, untilRe: / (until \d\d:\d\d)$/, wait: (h, m) => `${h}${NB}h${m ? " " + m + NB + "min" : ""}`,
+    inLong: d => d < 60 ? `in ${d}${NB}min` : `in ${Math.floor(d / 60)}${NB}h${d % 60 ? ` ${d % 60}${NB}min` : ""}`,
+    stNow: "now on", stLeaveNow: "leave now", stLeave: tm => "leave " + tm, stSoon: "now", stAt: tm => "at " + tm, stLeaveAt: tm => "leave at " + tm,
+    passNow: "Now on", passNext: "Next", passLeaveNow: "Leave now", passLeave: tm => "Leave " + tm,
+    massName: "Mass", liturgyName: "Divine Liturgy", vigilName: "Vigil Mass", rorateName: "Rorate Mass", confName: "Confession",
+    adorName: "Adoration", devotionName: "Devotion", prayerLabel: "Prayer, devotion", eventLabel: "Event", rorateLabel: "Rorate",
+    massShort: "Mass", vigilShort: "vigil Mass", rorateShort: "Rorate Mass", confShort: "confession", adorShort: "adoration",
+    kindWord: { mass: "Mass", rorate: "Rorate", conf: "confession", ador: "adoration", prayer: "devotion", ev: "event" }, liturgyWord: "liturgy",
+    rite: { gk: "Greek Catholic", rk: "Roman Catholic" }, validSunday: "counts for Sunday",
+    cel: n => "Celebrant: " + n, place: p => "Place: " + p, heldBy: n => "held by " + n,
+    openServices: "Open for services", closedToday: "Closed today", openUntil: tm => "Open until " + tm, opensAt: tm => "Opens at " + tm, closed: "Closed",
+    hoursServices: "For services",
+    departures: "Departures", myLocation: "My location", yourPlace: "your location", segAria: "Service",
+    seg: ["All", "Mass", "Confession", "Adoration"], weekSeg: ["Mass", "Confession", "Adoration"],
+    colTime: "Time", colChurch: "Church", colWalk: "Walk", colStatus: "Status", colDist: "Distance", rowsAria: "Still to come today, nearby",
+    origin: "Starting point", originMe: "My location", originAsk: "My location…", dirs: "Directions", churchPage: n => n + ": church page",
+    whatMass: "Mass", whatConf: "confession", whatAdor: "adoration", whatAny: "Mass or confession",
+    noChurchH: "No known church nearby", noChurchP: km => `There is no church on our list within ${km}${NB}km. Choose another starting point below, or search for a town.`,
+    noMoreH: "No more departures today", noMoreP: w => `There is no known ${w} nearby for the rest of today. Each church's week is in Search, where you can pick tomorrow too.`,
+    nothingElseH: "Nothing else after that today", nothingElseP: w => `There is no known ${w} nearby later today.`,
+    gospelToday: "Today's Gospel", gospel: "Gospel", gospelLang: " (Hungarian)", newTab: " (opens in a new tab, igenaptar.katolikus.hu)",
+    search: "Search", loading: "Loading churches…", placeholder: "Church or town", searchSr: "Search for a church or town",
+    results: "Results", nearby: "Nearby",
+    summary: (n, conf, today, summer, from) => `${num(n)} ${pl(n, "church", "churches")} · confession at ${conf} ${pl(conf, "church", "churches")} ${today ? "today" : "that day"} · ${summer ? "summer" : "winter"} time · distance from ${from}`,
+    feastLine: names => `Feast: ${names}. Where a church has given its feast-day times, they are shown.`,
+    noMatch: "No church matches the filters. Try another day, or turn a filter off.",
+    more: n => `${num(n)} more ${pl(n, "church", "churches")}. Type a town, or choose another starting point.`,
+    noTimes: "no times yet", noMoreToday: "nothing more today", noneThatDay: "nothing that day",
+    fDay: "Day", fDate: "Date", fDateAria: "Date: any day within a year", moreFilters: "More filters", fFrom: "Distance from",
+    fTag: "Kind of Mass", fTagAny: "Any Mass", fStart: "Starts", fOpen: "Open now", fEv: "Event this week", fRorate: "Rorate",
+    fromOpts: [[0, "Any time"], [720, "From 12:00"], [960, "From 16:00"], [1020, "From 17:00"], [1080, "From 18:00"], [1320, "From 22:00"]],
+    quick: "Quick searches", quickSub: "Sunday, evening, confession, feasts, other languages",
+    presetTitle: { vasarnap: "Sunday Mass", "szombat-este": "Saturday evening (vigil) Mass", este: "Evening Mass", gyonas: "Confession",
+      szentsegimadas: "Adoration", rorate: "Rorate, Advent dawn Mass", ejfeli: "Midnight Mass on Christmas Eve", karacsony: "Christmas Day", husvet: "Easter Sunday" },
+    presetsLine: "Ready-made searches, one tap each. Every one has its own link, so you can send it on.", langsH: "Mass in other languages",
+    churches: n => `${n}${NB}${pl(n, "church", "churches")}`, fromHour: m => ` from ${hhmm(m)}`,
+    rorateSub: (a, b) => `only in Advent: ${a} – ${b}`,
+    rorateNote: d => `Rorate is an early-morning Mass in Advent. Advent begins on ${d.getDate()} ${EN_MONTHS[d.getMonth()]} ${d.getFullYear()}; shown here is its first weekday.`,
+    langNone: "We don't know of a Mass in this language yet.", langNotWeek: "We don't know of a Mass in this language in the coming week.", langNearest: w => "The nearest day with one: " + w,
+    langTitle: label => "Mass " + label,
+    qFoot: `These searches use each church's regular weekly and feast-day schedule. Before an important occasion, check with the parish. <a href="rolunk.html#latogatoknak">Visiting? What to know about Mass here</a>`,
+    saved: "Saved", savedSub: (n, off, from) => `${n} ${pl(n, "church", "churches")} · ${whenText(off)} · distance from ${from}`,
+    savedEmptyH: "No saved churches yet", savedEmptyP: "Tap Save on a church's page to keep it here, always at hand.",
+    map: "Map", mapHint: "Tap a church on the map, or pick one from the list.", mcNone: "No more known Mass or confession nearby today.",
+    geoNo: "This browser can't share your location. Choose a starting point.", geoWait: "Finding your location…",
+    geoFail: "Your location isn't available. Allow it in the browser, or choose a starting point.",
+    back: "Back", fTime: "Time", fKind: "Service", fDist: "Distance", fWalk: "Walk",
+    noSchedule: "No times have been added for this church yet. If you know them, send them with the Suggest button.",
+    nothingMoreToday: "Nothing more today", nothingThisDay: "Nothing on this day", noneAnnounced: "Nothing announced for this day.",
+    byWeekly: "From the church's own weekly schedule", source: "source", feastSched: "Feast-day schedule", bySunday: "(Sunday schedule)", bySunday2: "Sunday schedule",
+    call: "Call", callAria: p => "Call: " + p, web: "Website", save: "Save", share: "Share", suggest: "Suggest",
+    saveOn: "Remove from saved", saveOff: "Add to saved", onMap: "On map", dayAria: "Day", otherDay: "Other day…", otherDayAria: "Other day",
+    approx: "The church's position on the map is approximate (the middle of the town). Check the address before planning a route.",
+    fWeekGeneral: "Regular weekly schedule", fWeek: "Weekly schedule", fDated: "This week, from the church", fFeasts: "Feasts and Advent", fEvents: "Events", fNote: "Note",
+    weekSegAria: "Weekly schedule: service", thDay: "Day", thOpen: "Open", thMass: "Mass", thLiturgy: "Liturgy", thConf: "Confession", thAdor: "Adoration",
+    noHolidays: "not on holidays", devotionLc: "devotion", adorLc: "adoration", datedConf: "confession: ",
+    datedSource: "Source: <a href=\"{u}\" target=\"_blank\" rel=\"noopener noreferrer\">the church's weekly schedule (PDF, in Hungarian)</a>",
+    rorateHead: (a, b) => `Rorate · in Advent (${a} – ${b})`,
+    feastTimes: { mass: "Mass", conf: "confession", ador: "adoration", rorate: "Rorate" },
+    ordw: { 1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth", "-1": "last" },
+    weeksExcept: (ords, dow) => `except the ${ords} ${EN_DAYS[dow]} of the month`,
+    weeksOn: (ords, dow) => `on the ${ords} ${EN_DAYS[dow]} of the month`,
+    every: n => ({ 2: "every two weeks", 3: "every three weeks", 4: "every four weeks" })[n] || `every ${n} weeks`, everyNext: d => ", next on " + d,
+    seasonNow: names => `The <b>${names}</b> schedule applies now.`,
+    seasonNext: (d, names) => ` Next change: ${d} (${names} schedule).`, byClock: "follows the clock change", byChurchYear: "follows the church year",
+    parishData: d => "From the parish · updated " + d, srcLabel: "Source: ", updated: d => " · updated " + d,
+    honest: "Times are entered by parishes and churchgoers and may change. Before an important occasion, check with the parish.", whereFrom: "Where does the data come from?",
+    sources: { szfvar: "Diocese of Székesfehérvár schedule", miserend: "miserend.hu" },
+    copied: "Link copied", copyFail: "Couldn't copy the link",
+    types: { conf: "Confession time", mass: "Mass time", hours: "Opening hours", event: "Event", place: "Location or other" },
+    sWhat: "What would you correct?", sText: "Description (English or Hungarian)", sPlaceholder: "E.g. there is also confession on Wednesdays 17:00–18:00, says the notice board.",
+    sContact: "Email or phone (optional, only in case we need to ask)",
+    sLegal: `By sending, you agree that we handle the suggestion and any contact you give as described in the <a href="jogi.html#adatkezeles" target="_blank" rel="noopener">privacy notice</a>.`,
+    sSend: "Send suggestion", sChecked: "An editor checks the suggestion before it appears.",
+    sGithub: "Sending opens a filled-in GitHub issue (you need a GitHub account).", sShort: "Write at least a few words about what has changed.",
+    sOpened: "The submission page is open in a new tab.", sSending: "Sending…", sThanks: "Thank you! Your suggestion is waiting to be checked.",
+    sFail: "It couldn't be sent. Check your internet connection and try again.",
+    errNoData: "No internet connection, and no church list is saved on this device yet. Connect to the internet and reload the page.",
+    errLoad: "The churches couldn't be loaded. Reload the page a little later.",
+    noticeLive: `<b>Work in progress.</b> Times are entered by parishes and churchgoers, so many churches still have none. Check with the parish before you set out.`,
+    noticeDemo: `<b>Demo.</b> The churches are real, but the Mass, confession and opening times are made-up sample data. Always check with the parish before you set out.`,
+    osmCredit: `Church locations: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>`,
+    tileCredit: `&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>`,
+    mapError: "<b>Map error.</b> The Google Maps key is not valid for this address. Check the key's website restriction.",
+    clusterAria: n => `${n} ${pl(n, "church", "churches")}`, clusterTitle: n => `${n} churches – zoom in`,
+    mapAria: "Map of Hungary with churches", ctrlsAria: "Map controls", zoomIn: "Zoom in", zoomOut: "Zoom out", mapcardAria: "Selected church",
+    colAria: "Churches", install: "Add to home screen", about: "About & FAQ", parishes: "For parishes: upload your schedule (in Hungarian)",
+    privacy: "This site keeps anonymous visit counts, without cookies or identifiers.", legal: "Imprint, privacy, terms",
+    tabsAria: "Views", offline: "No internet · the list still works", suggestH: "Correction or new time", close: "Close", installH: "Install on iPhone",
+    installStep1: "Tap the <b>Share</b> button in Safari's bottom bar.", installStep2: "Choose <b>Add to Home Screen</b>.",
+    update: "A new version is available ·", updateBtn: "Update",
+  },
+};
+const tr = (k, ...a) => { const v = k in T[LANG] ? T[LANG][k] : T.hu[k]; return typeof v === "function" ? v(...a) : v; };
+// The current language's day and month names (kept in step by setLang).
+let DAYN = T[LANG].days, DAY_SHORT = T[LANG].dayShort, MON = T[LANG].mon;
+const num = n => n.toLocaleString(tr("num"));
+const feastName = k => { const f = C.FEAST_BY_KEY[k]; return f ? (LANG === "en" && f.en) || f.name : ""; };
+const tagText = tg => C.tagLabel(tg, LANG);
+
 /* ---------- Helpers ---------- */
-const DAYN = ["Vasárnap", "Hétfő", "Kedd", "Szerda", "Csütörtök", "Péntek", "Szombat"];
-const DAY_SHORT = ["V", "H", "K", "Sze", "Cs", "P", "Szo"];
-const MON = ["jan.", "febr.", "márc.", "ápr.", "máj.", "jún.", "júl.", "aug.", "szept.", "okt.", "nov.", "dec."];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // Midnight ("00:00", e.g. the Christmas Eve midnight Mass) belongs to the end of the evening, so it sorts last and shows as 24:00.
@@ -35,18 +286,19 @@ const hhmm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m %
 const ymd = C.ymd;
 const fold = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const km = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
-const massWord = c => c.rite === "gk" ? "Szent Liturgia" : "Szentmise";
-const riteName = c => c.rite === "gk" ? "görögkatolikus" : "római katolikus";
+const massWord = c => c.rite === "gk" ? tr("liturgyName") : tr("massName");
+const riteName = c => tr("rite")[c.rite === "gk" ? "gk" : "rk"];
 const range = (a, b) => b ? a + "–" + b : a;
-const SOURCES = { szfvar: "Székesfehérvári Egyházmegye miserendje", miserend: "miserend.hu" };
 // Escape, then turn bare web addresses into links (notes come from parishes and the community).
 const linkify = t => esc(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:)])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
-const longDate = iso => { const d = new Date(iso + "T12:00"); return isNaN(d) ? iso : `${d.getFullYear()}. ${MON[d.getMonth()]} ${d.getDate()}.`; };
-const shortDate = d => `${MON[d.getMonth()]} ${d.getDate()}.`;
-// "H, K, Sze" or "H–Szo" for a run of consecutive days (Monday first).
+// "2026. nov. 25." / "25 Nov 2026"; "nov. 25." / "25 Nov"; with the year only when it is another year than this one.
+const longDate = iso => { const d = new Date(iso + "T12:00"); return isNaN(d) ? iso : tr("sdY", d); };
+const shortDate = d => tr("sd", d);
+const dateMaybeY = (d, ref = new Date()) => d.getFullYear() !== ref.getFullYear() ? tr("sdY", d) : tr("sd", d);
+// "H, K, Sze" or "H–Szo" ("Mon, Tue, Wed", "Mon–Sat") for a run of consecutive days (Monday first).
 function daysText(days) {
   const order = [1, 2, 3, 4, 5, 6, 0].filter(d => days.includes(d));
-  if (order.length === 7) return "minden nap";
+  if (order.length === 7) return tr("everyDay");
   const idx = order.map(d => (d + 6) % 7), consecutive = idx.every((v, i) => i === 0 || v === idx[i - 1] + 1);
   return consecutive && order.length > 2 ? DAY_SHORT[order[0]] + "–" + DAY_SHORT[order[order.length - 1]] : order.map(d => DAY_SHORT[d]).join(", ");
 }
@@ -127,8 +379,8 @@ const seasonOk = (s, ctx) => C.inPeriod(ctx.date, s.p, s.v);
 const weekOk = (s, ctx) => C.weekOk(ctx.date, s.w) && C.everyOk(ctx.date, s.e, s.a);
 const tagsOf = s => s.g || [];
 // "Celebrál: P. Kamill · Helyszín: Temetőkápolna" under a time; "a Plébánia tartja" when another church holds it here.
-const whoWhere = s => [s.cel ? "Celebrál: " + s.cel : "", s.place || s.away || s.pl ? "Helyszín: " + (s.place || s.away || s.pl) : "", s.guestOf ? s.guestOf + " tartja" : ""].filter(Boolean).join(" · ");
-const tagsHTML = g => g && g.length ? `<span class="tags">${g.map(t => `<span class="tag">${esc(C.tagLabel(t))}</span>`).join("")}</span>` : "";
+const whoWhere = s => [s.cel ? tr("cel", s.cel) : "", s.place || s.away || s.pl ? tr("place", s.place || s.away || s.pl) : "", s.guestOf ? tr("heldBy", s.guestOf) : ""].filter(Boolean).join(" · ");
+const tagsHTML = g => g && g.length ? `<span class="tags">${g.map(tg => `<span class="tag">${esc(tagText(tg))}</span>`).join("")}</span>` : "";
 function dayInfo(c, ctx) {
   let rows, feast = null, feastMode = null;
   // Times another parish holds here (guests) are added on top; they never replace this church's own schedule.
@@ -142,15 +394,15 @@ function dayInfo(c, ctx) {
   const own = allCustom.filter(s => !C.isGroup(s.feast)), ofMine = own.filter(s => mine.some(f => f.key === s.feast));
   const custom = ofMine.length ? ofMine : mine.some(f => c.feastSunday.includes(f.key)) ? [] : own.length ? own : allCustom;
   const sundayFeast = feasts.find(k => c.feastSunday.includes(k) && (!custom.length || !C.isGroup(k)));
-  const feastName = mine.length ? mine[0].name : ctx.feasts.length ? C.FEAST_BY_KEY[ctx.feasts[0]]?.name : null;
-  if (dated.length) { rows = dated; feastMode = "dated"; feast = feastName; }
-  else if (custom.length) { rows = custom; feast = feastName; feastMode = "custom"; }
-  else if (sundayFeast) { rows = c.svc.filter(s => isRegular(s) && !s.guestOf && s.k !== "rorate" && seasonOk(s, ctx) && !s.w && !s.e && s.d.includes(0)); feast = feastName; feastMode = "sunday"; }
+  const dayFeast = mine.length ? mine[0].name : ctx.feasts.length ? feastName(ctx.feasts[0]) || null : null;
+  if (dated.length) { rows = dated; feastMode = "dated"; feast = dayFeast; }
+  else if (custom.length) { rows = custom; feast = dayFeast; feastMode = "custom"; }
+  else if (sundayFeast) { rows = c.svc.filter(s => isRegular(s) && !s.guestOf && s.k !== "rorate" && seasonOk(s, ctx) && !s.w && !s.e && s.d.includes(0)); feast = dayFeast; feastMode = "sunday"; }
   else rows = c.svc.filter(s => !s.guestOf && regularOn(s));
   rows = [...rows, ...guests];
   const items = rows.map(s => ({ k: s.k, t: s.t, end: s.k === "mass" || s.k === "rorate" ? null : s.u, n: s.k === "prayer" ? "" : s.n, g: tagsOf(s),
     cel: s.cel || "", place: s.away || s.pl || "", away: !!s.away, guestOf: s.guestOf || "",
-    what: s.k === "mass" ? massWord(c) : s.k === "rorate" ? "Rorate" : s.k === "conf" ? "Gyóntatás" : s.k === "prayer" ? (s.n || "Ájtatosság") : "Szentségimádás" }));
+    what: s.k === "mass" ? massWord(c) : s.k === "rorate" ? tr("rorateLabel") : s.k === "conf" ? tr("confName") : s.k === "prayer" ? (s.n || tr("devotionName")) : tr("adorName") }));
   for (const e of c.ev) if (e.date === ctx.key) items.push({ k: "ev", t: e.t, end: null, what: e.title, n: e.n, g: [] });
   items.sort((a, b) => mins(a.t) - mins(b.t));
   return { items, feast, feastMode, datedUrl: dated[0]?.url || null,
@@ -173,19 +425,19 @@ function distOf(c) {
   return d;
 }
 function openState(c, now) {
-  if (c.onlyServices) return { known: false, label: "Szertartásokkor nyitva" };
+  if (c.onlyServices) return { known: false, label: tr("openServices") };
   if (!c.hours.length) return { known: false, label: "" };
   const dow = now.getDay(), m = now.getHours() * 60 + now.getMinutes();
   const h = c.hours.find(x => x.days.includes(dow));
-  if (!h) return { known: true, open: false, label: "Ma zárva" };
-  if (m >= mins(h.o) && m < mins(h.c)) return { known: true, open: true, label: "Nyitva " + h.c + "-ig" };
-  if (m < mins(h.o)) return { known: true, open: false, label: "Nyit " + h.o + "-kor" };
-  return { known: true, open: false, label: "Zárva" };
+  if (!h) return { known: true, open: false, label: tr("closedToday") };
+  if (m >= mins(h.o) && m < mins(h.c)) return { known: true, open: true, label: tr("openUntil", h.c) };
+  if (m < mins(h.o)) return { known: true, open: false, label: tr("opensAt", h.o) };
+  return { known: true, open: false, label: tr("closed") };
 }
 function hoursText(c, dow) {
-  if (c.onlyServices) return "Szertartásokkor";
+  if (c.onlyServices) return tr("hoursServices");
   if (!c.hours.length) return "–";
-  const h = c.hours.find(x => x.days.includes(dow)); return h ? h.o + "–" + h.c : "Zárva";
+  const h = c.hours.find(x => x.days.includes(dow)); return h ? h.o + "–" + h.c : tr("closed");
 }
 
 /* ---------- State ---------- */
@@ -259,54 +511,52 @@ function nextOf(di) {
 }
 
 /* ---------- Words, numbers, the church year ---------- */
-const MONTHS = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
-// A number and its unit never part at a line break: "140 m", "1,3 km", "7 p", "2 perc" (a no-break space).
-const NB = "\u00a0";
-const kmText = d => d < 1 ? Math.round(d * 1000 / 10) * 10 + NB + "m" : (d < 10 ? d.toFixed(1).replace(".", ",") : Math.round(d)) + NB + "km";
+// "140 m", "1,3 km" ("1.3 km" in English).
+const kmText = d => d < 1 ? Math.round(d * 1000 / 10) * 10 + NB + "m" : (d < 10 ? d.toFixed(1).replace(".", tr("dec")) : Math.round(d)) + NB + "km";
 // Walking at 5 km/h, only where walking makes sense (about half an hour at most); otherwise null.
 const WALK_KMH = 5, WALK_MAX = 30;
 const walkMin = d => { const m = Math.max(1, Math.round(d / WALK_KMH * 60)); return m <= WALK_MAX ? m : null; };
-const distText = d => kmText(d) + (walkMin(d) ? `, ${walkMin(d)}${NB}perc gyalog` : "");
-const KIND_WORD = { mass: "mise", rorate: "rorate", conf: "gyónás", ador: "szentségimádás", prayer: "ájtatosság", ev: "esemény" };
+const distText = d => kmText(d) + (walkMin(d) ? ", " + tr("walkLong", walkMin(d)) : "");
 const nowMin = () => { const n = now(); return n.getHours() * 60 + n.getMinutes(); };
 const daysBetween = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
-// The liturgical week of a date: "Évközi 32. hét", "Advent 2. hete", "Nagyböjt 3. hete", "Nagyhét", "Húsvéti idő 4. hete"…
-function litWeek(date) {
+// The liturgical week of a date as { s, n }: s = advent | christmas | ash (Ash Wednesday to Saturday) | lent | holy |
+// octave | easter | ordinary, n = the week's number in its season.
+function litWeekOf(date) {
   const y = date.getFullYear(), d = C.addDays(date, 0), E = C.easter(y), adv = C.adventStart(y), ash = C.addDays(E, -46), palm = C.addDays(E, -7);
   const nth = from => Math.floor(daysBetween(from, d) / 7) + 1;
-  if (d >= adv && d <= new Date(y, 11, 24)) return `Advent ${nth(adv)}. hete`;
-  if (C.inChristmas(d)) return "Karácsonyi idő";
-  if (d >= ash && d < palm) return d < C.addDays(E, -42) ? "Nagyböjt" : `Nagyböjt ${nth(C.addDays(E, -42))}. hete`;
-  if (d >= palm && d < E) return "Nagyhét";
-  if (d >= E && d <= C.addDays(E, 49)) return d < C.addDays(E, 7) ? "Húsvét nyolcada" : `Húsvéti idő ${nth(E)}. hete`;
-  if (d < ash) { const ep = new Date(y, 0, 6), bapt = C.addDays(ep, 7 - ep.getDay()); return `Évközi ${nth(bapt)}. hét`; }
+  if (d >= adv && d <= new Date(y, 11, 24)) return { s: "advent", n: nth(adv) };
+  if (C.inChristmas(d)) return { s: "christmas" };
+  if (d >= ash && d < palm) return d < C.addDays(E, -42) ? { s: "ash" } : { s: "lent", n: nth(C.addDays(E, -42)) };
+  if (d >= palm && d < E) return { s: "holy" };
+  if (d >= E && d <= C.addDays(E, 49)) return d < C.addDays(E, 7) ? { s: "octave" } : { s: "easter", n: nth(E) };
+  if (d < ash) { const ep = new Date(y, 0, 6), bapt = C.addDays(ep, 7 - ep.getDay()); return { s: "ordinary", n: nth(bapt) }; }
   // After Pentecost: counted back from Christ the King, the 34th week.
   const king = C.addDays(adv, -7), sunday = C.addDays(d, -d.getDay());
-  return `Évközi ${34 - Math.round(daysBetween(sunday, king) / 7)}. hét`;
+  return { s: "ordinary", n: 34 - Math.round(daysBetween(sunday, king) / 7) };
 }
+// In words: "Évközi 32. hét", "Advent 2. hete", "Nagyböjt 3. hete", "Nagyhét", "Húsvéti idő 4. hete"… ("Week 32 in
+// Ordinary Time", "Week 2 of Advent"…).
+const litWeek = date => { const w = litWeekOf(date); return tr("litWeek", w.s, w.n); };
 // The name of a Sunday where the calendar knows it: its feast, else "Advent 1. vasárnapja", "Évközi 33. vasárnap"…
-// (Christmas time's Sundays are left unnamed rather than guessed.)
+// ("1st Sunday of Advent"; Christmas time's Sundays are left unnamed rather than guessed.)
 function sundayName(sun) {
-  const feast = C.feastsOn(sun).filter(k => !C.isGroup(k)).map(k => C.FEAST_BY_KEY[k].name)[0];
+  const feast = C.feastsOn(sun).filter(k => !C.isGroup(k)).map(feastName)[0];
   if (feast) return feast;
-  if (daysBetween(C.easter(sun.getFullYear()), sun) === 56) return "Szentháromság vasárnapja";
-  const w = litWeek(sun); let m;
-  if ((m = /^Advent (\d)\. hete$/.exec(w))) return `Advent ${m[1]}. vasárnapja`;
-  if ((m = /^Nagyböjt (\d)\. hete$/.exec(w))) return `Nagyböjt ${m[1]}. vasárnapja`;
-  if ((m = /^Húsvéti idő (\d)\. hete$/.exec(w))) return `Húsvét ${m[1]}. vasárnapja`;
-  if ((m = /^Évközi (\d+)\. hét$/.exec(w))) return `Évközi ${m[1]}. vasárnap`;
-  return null;
+  if (daysBetween(C.easter(sun.getFullYear()), sun) === 56) return tr("trinity");
+  const w = litWeekOf(sun);
+  return tr("sunday", w.s, w.n);
 }
 // The header's church-year line: "Évközi 34. hét · vasárnap: Advent 1. vasárnapja" (a feast of today instead, if any).
-// `name`: the day's own name from the readings table ("Szent András apostol – Ü"), preferred where there is one.
+// `name`: the day's own name from the readings table ("Szent András apostol – Ü"), preferred where there is one (it is
+// Hungarian: the English line names the day from the calendar instead).
 function litLine(d, name = "") {
   if (d.getDay() === 0) return name || sundayName(d) || litWeek(d);
-  const today = name || C.feastsOn(d).filter(k => !C.isGroup(k)).map(k => C.FEAST_BY_KEY[k].name)[0];
+  const today = name || C.feastsOn(d).filter(k => !C.isGroup(k)).map(feastName)[0];
   const sun = sundayName(C.addDays(d, 7 - d.getDay()));
-  return [litWeek(d), today || (sun ? "vasárnap: " + sun : "")].filter(Boolean).join(" · ");
+  return [litWeek(d), today || (sun ? tr("sundayIs", sun) : "")].filter(Boolean).join(" · ");
 }
-const dayLine = d => `${DAYN[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}. · ${litWeek(d)}`;
-const inLong = d => d < 60 ? `${d}${NB}perc múlva` : `${Math.floor(d / 60)}${NB}óra${d % 60 ? ` ${d % 60}${NB}perc` : ""} múlva`;
+const dayLine = d => `${tr("dayLong", d)} · ${litWeek(d)}`;
+const inLong = d => tr("inLong", d);
 
 /* ---------- The day's readings (daily_readings, migration 017): today's Gospel as a link to igenaptar ---------- */
 // Only the references, the day's name and the link come from our own database; igenaptar.katolikus.hu is reached only
@@ -339,28 +589,32 @@ async function fetchReadings() {
 const ownDayName = n => !n || /(^|\s)(hét|hete)\s+(hétfő|kedd|szerda|csütörtök|péntek|szombat)$/i.test(n) || /köznap/i.test(n)
   || /^(karácsonyi|húsvéti|nagyböjti|adventi|évközi) idő\b/i.test(n) ? "" : n;
 const readingOn = d => READINGS.get(ymd(d)) || null;
-// "Mai evangélium: Mt 8,5-11" (today) or "Evangélium: Mt 8,5-11", a link to the day's page where there is one.
+// "Mai evangélium: Mt 8,5-11" (today) or "Evangélium: Mt 8,5-11", a link to the day's page where there is one. The
+// reference stays as given; in English the line says the page it leads to is in Hungarian.
 function gospelHTML(r, label) {
   if (!r || !r.gospel) return "";
-  const text = `${label}: ${esc(r.gospel)}`;
-  return r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${text}${ICONS.ext}<span class="sr"> (új lapon, igenaptar.katolikus.hu)</span></a>` : text;
+  const text = `${label}: ${esc(r.gospel)}${tr("gospelLang")}`;
+  return r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"${LANG === "en" ? ' hreflang="hu"' : ""}>${text}${ICONS.ext}<span class="sr">${tr("newTab")}</span></a>` : text;
 }
 function kindName(c, i) {
-  if (i.k === "mass") return c.rite === "gk" ? "Szent Liturgia" : i.g.includes("vigil") ? "Előesti szentmise" : "Szentmise";
-  if (i.k === "rorate") return "Rorate szentmise";
-  if (i.k === "conf") return "Gyóntatás";
-  if (i.k === "ador") return "Szentségimádás";
+  if (i.k === "mass") return c.rite === "gk" ? tr("liturgyName") : i.g.includes("vigil") ? tr("vigilName") : tr("massName");
+  if (i.k === "rorate") return tr("rorateName");
+  if (i.k === "conf") return tr("confName");
+  if (i.k === "ador") return tr("adorName");
   return i.what;
 }
-// The kind under a church's name on the board: "szentmise", "gyónás 18:15-ig", "szentségimádás 19:00-ig".
-function kindShort(c, i) {
-  const w = i.k === "mass" ? (c.rite === "gk" ? "Szent Liturgia" : i.g.includes("vigil") ? "előesti szentmise" : "szentmise")
-    : i.k === "rorate" ? "rorate szentmise" : i.k === "conf" ? "gyónás" : i.k === "ador" ? "szentségimádás" : (i.what || "").toLowerCase();
-  return w + (i.end ? " " + showT(i.end) + "-ig" : "");
+// The kind under a church's name on the board: "szentmise", "gyónás 18:15-ig", "szentségimádás 19:00-ig" ("Mass",
+// "confession until 18:15"). kindWord: the same without the closing time.
+function kindWord(c, i) {
+  return i.k === "mass" ? (c.rite === "gk" ? tr("liturgyName") : i.g.includes("vigil") ? tr("vigilShort") : tr("massShort"))
+    : i.k === "rorate" ? tr("rorateShort") : i.k === "conf" ? tr("confShort") : i.k === "ador" ? tr("adorShort") : (i.what || "").toLowerCase();
 }
+const kindShort = (c, i) => kindWord(c, i) + (i.end ? " " + tr("until", showT(i.end)) : "");
+// The closing time at the end of a grey line never breaks: "gyónás <span class="nw">18:15-ig</span>" (from escaped text).
+const nwUntil = html => html.replace(tr("untilRe"), ' <span class="nw">$1</span>');
 // What else to know about a time: until when, "vasárnapra érvényes", the parish's note, the kind of Mass, who and where.
-const noteOf = i => [i.end ? showT(i.end) + "-ig" : "", i.g.includes("vigil") ? "vasárnapra érvényes" : "", i.k === "prayer" || i.k === "ev" ? "" : i.n,
-  ...i.g.filter(t => t !== "vigil").map(C.tagLabel), whoWhere(i)].filter(Boolean);
+const noteOf = i => [i.end ? tr("until", showT(i.end)) : "", i.g.includes("vigil") ? tr("validSunday") : "", i.k === "prayer" || i.k === "ev" ? "" : i.n,
+  ...i.g.filter(tg => tg !== "vigil").map(tagText), whoWhere(i)].filter(Boolean);
 const dirOf = c => `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lon}`;
 const webOf = c => c.web ? (/^https?:/i.test(c.web) ? c.web : "https://" + c.web) : "";
 const whereOf = c => [c.city, c.addr].filter(Boolean).join(", ");
@@ -413,18 +667,18 @@ const passId = () => S.loading || S.error ? null : departures().pass?.c.id ?? nu
 // quarter of an hour (only from the visitor's own position); otherwise grey: "42 perc" to the start, then the time to
 // leave ("19:24-kor") or the wait ("1 óra 12 p").
 function statusOf(x, m) {
-  if (x.running) return { cls: "now", text: "most tart" };
+  if (x.running) return { cls: "now", text: tr("stNow") };
   const until = x.start - m, lv = mine() ? x.leave : null;
-  if (lv != null && lv >= m && lv - m <= LEAVE_SOON) return { cls: "go", text: lv - m <= 1 ? "indulj most" : "indulj " + hhmm(lv) };
-  if (until < 60) return { cls: "ok", text: until <= 0 ? "most" : until + NB + "perc" };
-  if (lv != null && lv >= m) return { cls: "ok", text: hhmm(lv) + "-kor", label: "indulás " + hhmm(lv) + "-kor" };
-  return { cls: "ok", text: Math.floor(until / 60) + NB + "óra" + (until % 60 ? " " + until % 60 + NB + "p" : "") };
+  if (lv != null && lv >= m && lv - m <= LEAVE_SOON) return { cls: "go", text: lv - m <= 1 ? tr("stLeaveNow") : tr("stLeave", hhmm(lv)) };
+  if (until < 60) return { cls: "ok", text: until <= 0 ? tr("stSoon") : tr("minutes", until) };
+  if (lv != null && lv >= m) return { cls: "ok", text: tr("stAt", hhmm(lv)), label: tr("stLeaveAt", hhmm(lv)) };
+  return { cls: "ok", text: tr("wait", Math.floor(until / 60), until % 60) };
 }
 // The pass's own status line.
 function passStatus(x, m) {
-  if (x.running) return "Most tart";
-  if (!mine() || x.leave == null || x.leave < m) return "Következő";
-  return x.leave - m <= 1 ? "Indulj most" : "Indulj " + hhmm(x.leave);
+  if (x.running) return tr("passNow");
+  if (!mine() || x.leave == null || x.leave < m) return tr("passNext");
+  return x.leave - m <= 1 ? tr("passLeaveNow") : tr("passLeave", hhmm(x.leave));
 }
 
 /* ---------- Shared pieces: icons, photo, rows ---------- */
@@ -442,7 +696,7 @@ const ICONS = {
   map: svgI('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>', 18),
   ext: svgI('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>', 14),
 };
-const saveLabel = on => on ? "Eltávolítás a mentettek közül" : "Mentés a mentettek közé";
+const saveLabel = on => on ? tr("saveOn") : tr("saveOff");
 function setSaveBtn(b, on) { b.setAttribute("aria-pressed", String(on)); b.title = saveLabel(on); }
 // A church photograph with its credit in the corner. One <img> per photo is kept, so the minute re-render never
 // reloads or flashes it. A photo that fails to load is dropped: the page shows no image (never a placeholder).
@@ -468,7 +722,7 @@ function fillPhotos(root) {
 const listRow = (id, t, name, sub, dist, cur) => `<li><button class="brow l3" type="button" data-id="${id}"${cur ? ' aria-current="true"' : ""}>`
   + `<b class="b-t">${esc(t)}</b><span class="b-n"><span class="b-name" title="${esc(name)}">${esc(name)}</span>${sub ? `<small class="b-sub">${esc(sub)}</small>` : ""}</span>`
   + `<span class="b-w">${esc(dist)}</span></button></li>`;
-const timeWord = (c, i) => i.k === "prayer" ? i.what : i.k === "mass" && c.rite === "gk" ? "liturgia" : KIND_WORD[i.k];
+const timeWord = (c, i) => i.k === "prayer" ? i.what : i.k === "mass" && c.rite === "gk" ? tr("liturgyWord") : tr("kindWord")[i.k];
 // In a list: the next time of the selected day (a time the filters ask for first), else why there is none.
 // The kinds Keresés' filters ask for (none asked: any time).
 function kindWanted(i) {
@@ -479,14 +733,18 @@ function kindWanted(i) {
 function rowNext(r) {
   const i = upcoming(r.di.items).find(i => i.t && !i.away && i.k !== "ev" && kindWanted(i) && (!S.f.from || mins(i.t) >= S.f.from));
   if (i) return { t: showT(i.t), word: timeWord(r.c, i) };
-  return { t: "–", word: !hasSchedule(r.c) && !r.di.feastMode ? "még nincs időpont" : isToday() ? "ma már nincs" : "nincs alkalom" };
+  return { t: "–", word: noTimeWord(r.c, r.di) };
 }
+// Why a church has no time on the selected day: "még nincs időpont", "ma már nincs", "nincs alkalom".
+const noTimeWord = (c, di) => !hasSchedule(c) && !di.feastMode ? tr("noTimes") : isToday() ? tr("noMoreToday") : tr("noneThatDay");
 function listRowHTML(r) {
   const n = rowNext(r), os = S.f.open && isToday() ? (r.os || openState(r.c, now())) : null;
   return listRow(r.c.id, n.t, r.c.name, [n.word, os && os.label, whereOf(r.c)].filter(Boolean).join(" · "), kmText(r.dist), S.sel === r.c.id);
 }
-const stateHTML = () => `<div class="ui-empty"><p>${S.error ? esc(S.error) : "Templomok betöltése…"}</p></div>`;
-const LIST_COLS = `<div class="bcols l3" aria-hidden="true"><span>Idő</span><span>Templom</span><span>Távolság</span></div>`;
+// S.error is a key of T ("errNoData", "errLoad"), so it is said in the current language.
+const stateText = () => S.error ? tr(S.error) : tr("loading");
+const stateHTML = () => `<div class="ui-empty"><p>${esc(stateText())}</p></div>`;
+const LIST_COLS = () => `<div class="bcols l3" aria-hidden="true"><span>${tr("colTime")}</span><span>${tr("colChurch")}</span><span>${tr("colDist")}</span></div>`;
 
 /* ---------- Views and motion ---------- */
 const app = $("#app"), col = $("#col"), panel = $("#panel"), isDesktop = () => window.matchMedia("(min-width:900px)").matches;
@@ -501,7 +759,6 @@ function arrive(el, from, ms) {
   if (motionOk()) el.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: "none" }], { duration: ms, easing: EASE, id: "arrive" });
   else el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "linear", id: "arrive" });
 }
-const TAB_NAME = { most: "Indulások", map: "Térkép", list: "Keresés", saved: "Mentett" };
 function setView() {
   const view = S.sel ? "church" : S.tab;
   app.dataset.view = view; app.dataset.tab = S.tab;
@@ -565,8 +822,10 @@ document.addEventListener("keydown", e => {
 });
 $("#map-search").addEventListener("click", () => openTab("list"));
 const saveOrigin = () => { try { localStorage.setItem("harangszo", JSON.stringify({ origin: S.origin })); } catch (_) { } };
-const originOptions = () => Object.keys(ORIGINS).map(k => `<option value="${esc(k)}" ${k === S.origin ? "selected" : ""}>${esc(k === "Saját helyzetem" ? "A helyzetem" : k)}</option>`).join("")
-  + (navigator.geolocation && !ORIGINS["Saját helyzetem"] ? `<option value="__me">Saját helyzetem…</option>` : "");
+// The towns, and the visitor's own position (its key is "Saját helyzetem" in either language; only its label changes).
+const originOptions = () => Object.keys(ORIGINS).map(k => `<option value="${esc(k)}" ${k === S.origin ? "selected" : ""}>${esc(k === "Saját helyzetem" ? tr("originMe") : k)}</option>`).join("")
+  + (navigator.geolocation && !ORIGINS["Saját helyzetem"] ? `<option value="__me">${tr("originAsk")}</option>` : "");
+const originName = () => mine() ? tr("yourPlace") : S.origin;
 function setOrigin(v) {
   if (v === "__me") return locateMe();
   if (!ORIGINS[v]) return;
@@ -590,16 +849,16 @@ function boardLi(key) {
 }
 const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 function fillLi(li, x, m) {
-  const b = li.firstChild, st = statusOf(x, m), sub = kindShort(x.c, x.i), w = x.walk != null ? x.walk + NB + "p" : kmText(x.dist);
+  const b = li.firstChild, st = statusOf(x, m), sub = kindShort(x.c, x.i), w = x.walk != null ? tr("walkShort", x.walk) : kmText(x.dist);
   b.dataset.id = x.c.id;
   // The name shows at most two lines (the church page has it in full); its title and the row's label keep it whole.
   const nameEl = b.children[1].children[0]; setText(b.children[0], showT(x.i.t)); setText(nameEl, x.c.name); if (nameEl.title !== x.c.name) nameEl.title = x.c.name;
-  // "gyónás 18:15-ig": the closing time never breaks at its hyphen.
-  const subEl = b.children[1].children[1], subHTML = esc(sub).replace(/ (\d\d:\d\d-ig)$/, ' <span class="nw">$1</span>');
+  // "gyónás 18:15-ig": the closing time never breaks at its hyphen ("confession until 18:15": nor at its space).
+  const subEl = b.children[1].children[1], subHTML = nwUntil(esc(sub));
   if (subEl.innerHTML !== subHTML) subEl.innerHTML = subHTML;
   setText(b.children[2], w);
   const chip = b.children[3]; setText(chip, st.text); chip.className = "chip " + st.cls;
-  b.setAttribute("aria-label", [showT(x.i.t), x.c.name, sub, x.walk != null ? x.walk + NB + "perc séta" : kmText(x.dist), st.label || st.text].join(", "));
+  b.setAttribute("aria-label", [showT(x.i.t), x.c.name, sub, x.walk != null ? tr("walkAria", x.walk) : kmText(x.dist), st.label || st.text].join(", "));
   // A changed status flashes once; it stays marked until the visitor next taps or types.
   const prev = lastStatus.get(x.key);
   if (prev && prev !== st.cls) changed.add(x.key);
@@ -626,43 +885,45 @@ function syncRows(ul, list, m, animate) {
 
 /* ---------- Indulások ---------- */
 // Four segments: "Szentségimádás" takes the room it needs (the compact .seg4), and may break at its soft hyphen.
-const SEG = [["", "Mind"], ["mass", "Mise"], ["conf", "Gyónás"], ["ador", "Szentség&shy;imádás"]];
+// The labels are our own markup (T: "Szentség&shy;imádás").
+const SEG = () => ["", "mass", "conf", "ador"].map((k, n) => [k, tr("seg")[n]]);
 function indSkeleton() {
   return `<div class="ind">
-    <header class="bhead"><div class="bh-row"><h1>Indulások</h1><button class="bbtn" id="i-locate" type="button" hidden>${ICONS.locate}Saját helyzetem</button></div>
+    <header class="bhead"><div class="bh-row"><h1>${tr("departures")}</h1><button class="bbtn" id="i-locate" type="button" hidden>${ICONS.locate}${tr("myLocation")}</button></div>
       <p class="bh-line" id="i-line"></p><p class="bh-lit" id="i-lit"></p><p class="bh-lit bh-read" id="i-read" hidden></p>
-      <div class="ui-seg seg4" id="i-seg" role="group" aria-label="Alkalom">${SEG.map(([k, l]) => `<button type="button" data-nk="${k}" aria-pressed="false">${l}</button>`).join("")}</div></header>
+      <div class="ui-seg seg4" id="i-seg" role="group" aria-label="${tr("segAria")}">${SEG().map(([k, l]) => `<button type="button" data-nk="${k}" aria-pressed="false">${l}</button>`).join("")}</div></header>
     <div id="i-pass"></div>
-    <div class="bcols" id="i-cols" aria-hidden="true"><span>Idő</span><span>Templom</span><span>Séta</span><span>Állapot</span></div>
-    <ul class="brows" id="i-rows" aria-label="Ma még a közelben"></ul>
+    <div class="bcols" id="i-cols" aria-hidden="true"><span>${tr("colTime")}</span><span>${tr("colChurch")}</span><span>${tr("colWalk")}</span><span>${tr("colStatus")}</span></div>
+    <ul class="brows" id="i-rows" aria-label="${tr("rowsAria")}"></ul>
     <div id="i-empty"></div>
     <p class="ind-origin" id="i-origin"></p>
   </div>`;
 }
-const headLine = d => `${DAYN[d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}. · ${hhmm(d.getHours() * 60 + d.getMinutes())} · ${mine() ? "a helyzeted" : S.origin}`;
+const headLine = d => `${tr("head", d)} · ${hhmm(d.getHours() * 60 + d.getMinutes())} · ${originName()}`;
 function passHTML(x, m) {
-  const c = x.c, notes = [x.i.g.includes("vigil") ? "vasárnapra érvényes" : "", x.i.n, ...x.i.g.filter(t => t !== "vigil").map(C.tagLabel)].filter(Boolean).join(" · ");
-  const meta = [kindShort(c, x.i), kmText(x.dist), x.walk != null ? x.walk + NB + "perc gyalog" : ""].filter(Boolean).join(" · ");
+  const c = x.c, notes = [x.i.g.includes("vigil") ? tr("validSunday") : "", x.i.n, ...x.i.g.filter(tg => tg !== "vigil").map(tagText)].filter(Boolean).join(" · ");
+  const meta = [kindShort(c, x.i), kmText(x.dist), x.walk != null ? tr("walkLong", x.walk) : ""].filter(Boolean).join(" · ");
   // Amber only from the visitor's own position; from a town's default point the navy panel.
   // With a photo, the tear line (as on the church page's pass) parts it from the body.
   return `<article class="pass${mine() ? " go" : ""}" data-id="${c.id}">${hasPhoto(c) ? photoHTML(c, "pass-ph") + '<div class="perf" aria-hidden="true"></div>' : ""}<div class="pass-body">
     <p class="pass-st" id="i-st">${esc(passStatus(x, m))}</p><p class="pass-t" id="i-time">${esc(showT(x.i.t))}</p>
-    <a class="pass-go" id="i-dir" href="${dirOf(c)}" target="_blank" rel="noopener noreferrer">Útvonal</a>
+    <a class="pass-go" id="i-dir" href="${dirOf(c)}" target="_blank" rel="noopener noreferrer">${tr("dirs")}</a>
     <h2 class="pass-name" id="i-name">${esc(c.name)}</h2><p class="pass-meta" id="i-meta">${esc(meta)}</p>${notes ? `<p class="pass-meta" id="i-note">${esc(notes)}</p>` : ""}</div>
-    <button class="pass-open" type="button" data-open="${c.id}" aria-label="${esc(c.name)}: a templom oldala"></button></article>`;
+    <button class="pass-open" type="button" data-open="${c.id}" aria-label="${esc(tr("churchPage", c.name))}"></button></article>`;
 }
-const emptyHTML = (h, p, act = true) => `<div class="board-empty"><h2>${esc(h)}</h2><p>${esc(p)}</p>${act ? `<button class="ui-btn secondary" type="button" data-tabgo="list">Keresés</button>` : ""}</div>`;
+const emptyHTML = (h, p, act = true) => `<div class="board-empty"><h2>${esc(h)}</h2><p>${esc(p)}</p>${act ? `<button class="ui-btn secondary" type="button" data-tabgo="list">${tr("search")}</button>` : ""}</div>`;
 function renderMost() {
   const fresh = panel.dataset.v !== "most";
   if (fresh) { panel.dataset.v = "most"; panel.innerHTML = indSkeleton(); }
   const t = now(), m = nowMin(), rd = readingOn(t);
-  setText($("#i-line"), headLine(t)); setText($("#i-lit"), litLine(t, ownDayName(rd?.name)));
+  // The readings table names the day in Hungarian: the English line names it from the calendar.
+  setText($("#i-line"), headLine(t)); setText($("#i-lit"), litLine(t, LANG === "hu" ? ownDayName(rd?.name) : ""));
   // Today's Gospel under the church-year line, only when the readings table has it.
   const read = $("#i-read"), rsig = rd ? rd.gospel + "|" + rd.url : "";
-  if (read.dataset.sig !== rsig) { read.dataset.sig = rsig; read.innerHTML = gospelHTML(rd, "Mai evangélium"); read.hidden = !read.innerHTML; }
+  if (read.dataset.sig !== rsig) { read.dataset.sig = rsig; read.innerHTML = gospelHTML(rd, tr("gospelToday")); read.hidden = !read.innerHTML; }
   $("#i-locate").hidden = mine() || !navigator.geolocation;
   panel.querySelectorAll("#i-seg [data-nk]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.nk === S.nk)));
-  $("#i-origin").innerHTML = `<label for="i-origin-sel">Kiindulópont</label><select id="i-origin-sel">${originOptions()}</select>`;
+  $("#i-origin").innerHTML = `<label for="i-origin-sel">${tr("origin")}</label><select id="i-origin-sel">${originOptions()}</select>`;
   const passBox = $("#i-pass"), ul = $("#i-rows"), empty = $("#i-empty");
   if (S.loading || S.error) { passBox.innerHTML = ""; delete passBox.dataset.sig; ul.replaceChildren(); $("#i-cols").hidden = true; empty.innerHTML = stateHTML(); return; }
   // Measured from another place than last time: a new board, nothing "changed".
@@ -675,10 +936,10 @@ function renderMost() {
   else setText($("#i-st"), passStatus(pass, m));
   $("#i-cols").hidden = !rows.length;
   syncRows(ul, rows, m, !fresh);
-  const what = S.nk === "mass" ? "szentmise" : S.nk === "conf" ? "gyóntatás" : S.nk === "ador" ? "szentségimádás" : "szentmise vagy gyóntatás";
-  empty.innerHTML = !any ? emptyHTML("A közelben nincs ismert templom", `${NEAR_KM}${NB}km-en belül nincs templom a listánkban. Válassz másik kiindulópontot lent, vagy keress települést.`)
-    : !pass ? emptyHTML("Ma már nincs több indulás", `A közelben ma már nincs ismert ${what}. A templomok heti rendjét a Keresésben találod, ott holnapot is választhatsz.`)
-    : !rows.length ? emptyHTML("Utána ma már nincs más", `Ennél később ma nincs ismert ${what} a közelben.`, false) : "";
+  const what = tr(S.nk === "mass" ? "whatMass" : S.nk === "conf" ? "whatConf" : S.nk === "ador" ? "whatAdor" : "whatAny");
+  empty.innerHTML = !any ? emptyHTML(tr("noChurchH"), tr("noChurchP", NEAR_KM))
+    : !pass ? emptyHTML(tr("noMoreH"), tr("noMoreP", what))
+    : !rows.length ? emptyHTML(tr("nothingElseH"), tr("nothingElseP", what), false) : "";
 }
 panel.addEventListener("click", e => {
   const sv = e.target.closest("[data-save]");
@@ -708,7 +969,8 @@ panel.addEventListener("change", e => {
 panel.addEventListener("toggle", e => { if (e.target.id === "s-more") S.moreOpen = e.target.open; }, true);
 
 /* ---------- Keresés: field, day, filters, results ---------- */
-function dayLabel(off) { const d = new Date(); d.setDate(d.getDate() + off); return off === 0 ? "Ma" : off === 1 ? "Holnap" : DAYN[d.getDay()] + ", " + shortDate(d); }
+// "Ma", "Holnap", "Szerda, nov. 25." ("Today", "Tomorrow", "Wednesday, 25 Nov").
+function dayLabel(off) { const d = new Date(); d.setDate(d.getDate() + off); return off === 0 ? tr("today") : off === 1 ? tr("tomorrow") : DAYN[d.getDay()] + ", " + shortDate(d); }
 // Any day from today up to a year ahead (Christmas, Easter…): the date field's value as a day offset, null when out of range.
 const DATE_MAX = 366;
 function offsetOf(v) {
@@ -722,44 +984,44 @@ const dateField = (id, label) => `<input type="date" id="${id}" min="${ymd(now()
 const dayOptions = () => [...Array(8).keys(), ...(S.dayOffset > 7 ? [S.dayOffset] : [])]
   .map(i => `<option value="${i}" ${i === S.dayOffset ? "selected" : ""}>${dayLabel(i)}</option>`).join("");
 // "Kezdés": only times from this hour on (the evening and Saturday-evening ready-made searches use it).
-const FROM_OPTS = [[0, "Bármikor"], [720, "12 órától"], [960, "16 órától"], [1020, "17 órától"], [1080, "18 órától"], [1320, "22 órától"]];
+const FROM_OPTS = () => tr("fromOpts");
 const filterCount = () => (S.f.from ? 1 : 0) + (S.f.open ? 1 : 0) + (S.f.ev ? 1 : 0) + (S.f.rorate ? 1 : 0) + (S.f.tag ? 1 : 0) + (S.origin !== "Budapest" ? 1 : 0);
 function filtersHTML() {
   const ctx = dayContext(selDate()), kind = S.f.conf ? "conf" : S.f.mass ? "mass" : S.f.ador ? "ador" : "", n = filterCount();
-  const tagLabel = t => esc(C.tagLabel(t)[0].toUpperCase() + C.tagLabel(t).slice(1));
+  const tagLabel = tg => esc(cap(tagText(tg)));
   const tog = (k, label) => `<label class="s-opt"><span>${label}</span><input class="ui-toggle" type="checkbox" data-f="${k}"${S.f[k] ? " checked" : ""}></label>`;
-  return `<div class="ui-seg seg4 s-kind" role="group" aria-label="Alkalom">${SEG
+  return `<div class="ui-seg seg4 s-kind" role="group" aria-label="${tr("segAria")}">${SEG()
     .map(([k, l]) => `<button type="button" data-kind="${k}" aria-pressed="${kind === k}">${l}</button>`).join("")}</div>
-    <label class="s-day"><span>Nap</span><select id="day">${dayOptions()}</select></label>
-    <label class="s-day"><span>Dátum</span>${dateField("date", "Dátum: bármelyik nap egy éven belül")}</label>
-    <details class="ui-fold s-more" id="s-more"${S.moreOpen ? " open" : ""}><summary>További szűrők${n ? `<span class="count">${n}</span>` : ""}</summary>
+    <label class="s-day"><span>${tr("fDay")}</span><select id="day">${dayOptions()}</select></label>
+    <label class="s-day"><span>${tr("fDate")}</span>${dateField("date", tr("fDateAria"))}</label>
+    <details class="ui-fold s-more" id="s-more"${S.moreOpen ? " open" : ""}><summary>${tr("moreFilters")}${n ? `<span class="count">${n}</span>` : ""}</summary>
     <div class="s-opts">
-      <label class="s-opt"><span>Távolság innen</span><select id="origin">${originOptions()}</select></label>
-      ${TAG_OPTIONS.length ? `<label class="s-opt"><span>A mise jellege</span><select id="tagf"><option value="">Bármilyen mise</option>${TAG_OPTIONS.map(t => `<option value="${esc(t)}" ${S.f.tag === t ? "selected" : ""}>${tagLabel(t)}</option>`).join("")}</select></label>` : ""}
-      <label class="s-opt"><span>Kezdés</span><select id="fromf">${FROM_OPTS.map(([m, l]) => `<option value="${m}" ${S.f.from === m ? "selected" : ""}>${l}</option>`).join("")}</select></label>
-      ${isToday() ? tog("open", "Most nyitva") : ""}${tog("ev", "Esemény a héten")}${ctx.advent ? tog("rorate", "Rorate") : ""}
+      <label class="s-opt"><span>${tr("fFrom")}</span><select id="origin">${originOptions()}</select></label>
+      ${TAG_OPTIONS.length ? `<label class="s-opt"><span>${tr("fTag")}</span><select id="tagf"><option value="">${tr("fTagAny")}</option>${TAG_OPTIONS.map(tg => `<option value="${esc(tg)}" ${S.f.tag === tg ? "selected" : ""}>${tagLabel(tg)}</option>`).join("")}</select></label>` : ""}
+      <label class="s-opt"><span>${tr("fStart")}</span><select id="fromf">${FROM_OPTS().map(([m, l]) => `<option value="${m}" ${S.f.from === m ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      ${isToday() ? tog("open", tr("fOpen")) : ""}${tog("ev", tr("fEv"))}${ctx.advent ? tog("rorate", tr("fRorate")) : ""}
     </div></details>
-    <a class="s-quick" href="#gyors" data-route="gyors"><span>Gyors keresések<small>vasárnap, este, gyónás, ünnepek, idegen nyelven</small></span></a>`;
+    <a class="s-quick" href="#gyors" data-route="gyors"><span>${tr("quick")}<small>${tr("quickSub")}</small></span></a>`;
 }
 // The church list: nearest first, as many as LIST_LIMIT, with a summary line.
 function listHTML(rows, title) {
   if (S.loading || S.error) return stateHTML();
   const ctx = dayContext(selDate()), shown = rows.slice(0, LIST_LIMIT), more = rows.length - shown.length;
-  const feastNames = ctx.feasts.map(k => C.FEAST_BY_KEY[k].name).join(", ");
+  const feastNames = ctx.feasts.map(feastName).join(", ");
   let nConf = 0; for (const r of rows) if (r.di.hasConf) nConf++;
-  return `<div class="lhead"><h2 class="l-h">${esc(title || S.preset?.title || (S.q.trim() ? "Találatok" : "A közelben"))}</h2>`
+  return `<div class="lhead"><h2 class="l-h">${esc(title || S.preset?.title || (S.q.trim() ? tr("results") : tr("nearby")))}</h2>`
     + (S.preset?.note ? `<p class="feastline s-pnote">${esc(S.preset.note)}</p>` : "")
-    + `<p class="summary">${rows.length.toLocaleString("hu-HU")} templom · ${nConf} helyen gyóntatnak ${isToday() ? "ma" : "aznap"} · ${ctx.summer ? "nyári" : "téli"} időszámítás · távolság: ${esc(mine() ? "a helyzeted" : S.origin)}</p>`
-    + `${feastNames ? `<p class="feastline">Ünnep: ${esc(feastNames)}. Ahol a templom megadta, az ünnepi miserend látszik.</p>` : ""}</div>`
-    + (shown.length ? LIST_COLS : "")
-    + `<ul class="brows">${shown.map(listRowHTML).join("") || `<li class="ui-empty">Nincs a szűrőknek megfelelő templom. Próbálj másik napot, vagy kapcsolj ki egy szűrőt.</li>`}`
-    + `${more > 0 ? `<li class="ui-empty">További ${more.toLocaleString("hu-HU")} templom. Írj be egy települést, vagy válassz másik kiindulópontot.</li>` : ""}</ul>`;
+    + `<p class="summary">${tr("summary", rows.length, nConf, isToday(), ctx.summer, esc(originName()))}</p>`
+    + `${feastNames ? `<p class="feastline">${tr("feastLine", esc(feastNames))}</p>` : ""}</div>`
+    + (shown.length ? LIST_COLS() : "")
+    + `<ul class="brows">${shown.map(listRowHTML).join("") || `<li class="ui-empty">${tr("noMatch")}</li>`}`
+    + `${more > 0 ? `<li class="ui-empty">${tr("more", more)}</li>` : ""}</ul>`;
 }
 function renderSearch(rows) {
   if (panel.dataset.v !== "list") {
     panel.dataset.v = "list";
-    panel.innerHTML = `<div class="srch"><header class="bhead"><h1>Keresés</h1><label class="s-field" for="q">${ICONS.search}`
-      + `<input id="q" type="search" placeholder="Templom vagy település" autocomplete="off" enterkeyhint="search" value="${esc(S.q)}"><span class="sr">Templom vagy település keresése</span></label></header>`
+    panel.innerHTML = `<div class="srch"><header class="bhead"><h1>${tr("search")}</h1><label class="s-field" for="q">${ICONS.search}`
+      + `<input id="q" type="search" placeholder="${tr("placeholder")}" autocomplete="off" enterkeyhint="search" value="${esc(S.q)}"><span class="sr">${tr("searchSr")}</span></label></header>`
       + `<div class="s-filters" id="s-filters"></div><div class="s-results" id="s-results" aria-live="polite"></div></div>`;
   }
   // While the date field has focus (the picker open, or typing a date on a computer) it stays as it is; the day select
@@ -788,32 +1050,33 @@ panel.addEventListener("keydown", e => { if (e.target.id === "q" && e.key === "E
 // Each one opens Keresés with its day, kind and filters set. Feasts resolve to their next date (calendar.js); Rorate
 // only in Advent (outside it: Advent's first weekday, and the note says when Advent starts); a language to the nearest
 // day in a week that has such a Mass.
-const DAYW_LC = DAYN.map(d => d.toLowerCase());
-// "ma", "holnap", "vasárnap, dec. 6.", "vasárnap, 2027. márc. 28."
+// "ma", "holnap", "vasárnap, dec. 6.", "vasárnap, 2027. márc. 28." ("today", "Sunday, 6 Dec", "Sunday, 28 Mar 2027")
 function whenText(off) {
-  if (off === 0) return "ma"; if (off === 1) return "holnap";
-  const d = dayAt(off); return `${DAYW_LC[d.getDay()]}, ${d.getFullYear() !== now().getFullYear() ? d.getFullYear() + ". " : ""}${shortDate(d)}`;
+  if (off === 0) return tr("todayLc"); if (off === 1) return tr("tomorrowLc");
+  const d = dayAt(off); return `${tr("weekday", d.getDay())}, ${dateMaybeY(d, now())}`;
 }
 const offTo = date => Math.max(0, daysBetween(now(), date));
 const nextDow = dow => (dow - now().getDay() + 7) % 7;
 const feastOff = key => { const d = C.nextFeastDate(key, now()); return d ? offTo(d) : 0; };
-const hourText = m => m ? ` ${Math.floor(m / 60)} órától` : "";
+const hourText = m => m ? tr("fromHour", m) : "";
 function rorateDay() {
   const t = now();
   if (C.inAdvent(t)) return { day: nowMin() < 480 || !C.inAdvent(C.addDays(t, 1)) ? 0 : 1, note: "" };
   const start = C.adventStart(t.getFullYear()) > t ? C.adventStart(t.getFullYear()) : C.adventStart(t.getFullYear() + 1), first = C.addDays(start, 1);
-  return { day: offTo(first), note: `A rorate adventi hajnali mise. Advent első napja: ${start.getFullYear()}. ${MONTHS[start.getMonth()]} ${start.getDate()}., itt az első adventi hétköznap látszik.` };
+  return { day: offTo(first), note: tr("rorateNote", start) };
 }
+// Their titles are in T (presetTitle), by key; the keys (and so the links) are the same in both languages.
+const preset = (key, get) => ({ key, get, get title() { return tr("presetTitle")[key]; } });
 const PRESETS = [
-  { key: "vasarnap", title: "Vasárnapi szentmise", get: () => ({ day: nextDow(0), kind: "mass" }) },
-  { key: "szombat-este", title: "Szombat esti (előesti) szentmise", get: () => ({ day: nextDow(6), kind: "mass", from: 960 }) },
-  { key: "este", title: "Esti szentmise", get: () => ({ day: 0, kind: "mass", from: 1020 }) },
-  { key: "gyonas", title: "Gyónás", get: () => ({ day: 0, kind: "conf" }) },
-  { key: "szentsegimadas", title: "Szentségimádás", get: () => ({ day: 0, kind: "ador" }) },
-  { key: "rorate", title: "Rorate, adventi hajnali mise", get: () => ({ ...rorateDay(), kind: "", rorate: true }) },
-  { key: "ejfeli", title: "Éjféli mise szenteste", get: () => ({ day: feastOff("dec24"), kind: "mass", from: 1320 }) },
-  { key: "karacsony", title: "Karácsony napja", get: () => ({ day: feastOff("dec25"), kind: "mass" }) },
-  { key: "husvet", title: "Húsvétvasárnap", get: () => ({ day: feastOff("easter"), kind: "mass" }) },
+  preset("vasarnap", () => ({ day: nextDow(0), kind: "mass" })),
+  preset("szombat-este", () => ({ day: nextDow(6), kind: "mass", from: 960 })),
+  preset("este", () => ({ day: 0, kind: "mass", from: 1020 })),
+  preset("gyonas", () => ({ day: 0, kind: "conf" })),
+  preset("szentsegimadas", () => ({ day: 0, kind: "ador" })),
+  preset("rorate", () => ({ ...rorateDay(), kind: "", rorate: true })),
+  preset("ejfeli", () => ({ day: feastOff("dec24"), kind: "mass", from: 1320 })),
+  preset("karacsony", () => ({ day: feastOff("dec25"), kind: "mass" })),
+  preset("husvet", () => ({ day: feastOff("easter"), kind: "mass" })),
 ];
 // The languages Masses are said in (lang: tags, Hungarian left out), with how many churches have them, most first.
 let LANGS_IN_DATA = null;
@@ -821,9 +1084,10 @@ function langsInData() {
   if (LANGS_IN_DATA) return LANGS_IN_DATA;
   const n = new Map();
   for (const c of CHURCHES) for (const t of new Set(c.svc.filter(s => s.k === "mass" || s.k === "rorate").flatMap(tagsOf))) if (t.startsWith("lang:") && t !== "lang:hu") n.set(t, (n.get(t) || 0) + 1);
-  return LANGS_IN_DATA = [...n].sort((a, b) => b[1] - a[1] || C.tagLabel(a[0]).localeCompare(C.tagLabel(b[0]), "hu")).map(([tag, count]) => ({ tag, count }));
+  return LANGS_IN_DATA = [...n].sort((a, b) => b[1] - a[1] || tagText(a[0]).localeCompare(tagText(b[0]), LANG)).map(([tag, count]) => ({ tag, count }));
 }
-const langTitle = tag => { const l = C.tagLabel(tag); return l[0].toUpperCase() + l.slice(1) + " szentmise"; };
+// "Angol nyelvű szentmise" ("Mass in English").
+const langTitle = tag => tr("langTitle", tagText(tag));
 // A language: the nearest day within a week on which some church has such a Mass.
 function langPreset(code) {
   const tag = "lang:" + code;
@@ -834,13 +1098,13 @@ function langPreset(code) {
     const ctx = dayContext(dayAt(off));
     if (has.some(c => dayInfoCached(c, ctx).items.some(i => (i.k === "mass" || i.k === "rorate") && i.g.includes(tag) && (off > 0 || mins(i.end || i.t) >= nowMin())))) day = off;
   }
-  const note = !has.length ? "Ilyen nyelvű misét még nem ismerünk." : day == null ? "A következő héten nem ismerünk ilyen nyelvű misét." : day > 0 ? `A legközelebbi nap, amikor van: ${whenText(day).replace(/[^.]$/, "$&.")}` : "";
+  const note = !has.length ? tr("langNone") : day == null ? tr("langNotWeek") : day > 0 ? tr("langNearest", whenText(day).replace(/[^.]$/, "$&.")) : "";
   return { key: "nyelv:" + code, title: langTitle(tag), get: () => ({ day: day ?? 0, kind: "mass", tag, note }) };
 }
 const presetOf = key => PRESETS.find(p => p.key === key) || (/^nyelv:/.test(key) ? langPreset(key.slice(6)) : null);
 function presetSub(p) {
   const r = p.get();
-  if (p.key === "rorate" && r.note) { const a = C.addDays(dayAt(r.day), -1); return `csak adventben: ${a.getFullYear() !== now().getFullYear() ? a.getFullYear() + ". " : ""}${shortDate(a)} – dec. 24.`; }
+  if (p.key === "rorate" && r.note) { const a = C.addDays(dayAt(r.day), -1); return tr("rorateSub", dateMaybeY(a, now()), shortDate(new Date(a.getFullYear(), 11, 24))); }
   return whenText(r.day) + (r.from ? "," + hourText(r.from) : "");
 }
 // Open Keresés with a ready-made search: every other filter and the search word are cleared.
@@ -860,12 +1124,12 @@ function clearPreset() { if (!S.preset) return; S.preset = null; dropHash(); }
 function presetsHTML() {
   const row = (href, key, name, sub) => `<li><a class="q-row" href="${href}" data-route="${esc(key)}"><span class="q-name">${esc(name)}</span><small class="q-sub">${esc(sub)}</small></a></li>`;
   const langs = S.loading || S.error ? [] : langsInData();
-  return `<div class="presets"><header class="bhead"><div class="bh-row"><button class="bbtn" id="q-back" type="button">${ICONS.back}Keresés</button></div>
-      <h1 class="q-title">Gyors keresések</h1><p class="bh-line">Kész keresések egy koppintásra. Mindegyiknek saját linkje van, el is küldheted.</p></header>
-    <ul class="q-list" aria-label="Gyors keresések">${PRESETS.map(p => row("#k=" + p.key, "k=" + p.key, p.title, presetSub(p))).join("")}</ul>
-    ${langs.length ? `<h2 class="q-h" id="q-langs">Szentmise idegen nyelven</h2><ul class="q-list" aria-labelledby="q-langs">${langs.map(l =>
-      row("#k=nyelv:" + l.tag.slice(5), "k=nyelv:" + l.tag.slice(5), langTitle(l.tag), `${l.count}${NB}templom`)).join("")}</ul>` : ""}
-    <p class="q-foot">A keresések a templomok rendes heti miserendjét és ünnepi rendjét nézik. Fontos alkalom előtt kérdezd meg a plébániát.</p></div>`;
+  return `<div class="presets"><header class="bhead"><div class="bh-row"><button class="bbtn" id="q-back" type="button">${ICONS.back}${tr("search")}</button></div>
+      <h1 class="q-title">${tr("quick")}</h1><p class="bh-line">${tr("presetsLine")}</p></header>
+    <ul class="q-list" aria-label="${tr("quick")}">${PRESETS.map(p => row("#k=" + p.key, "k=" + p.key, p.title, presetSub(p))).join("")}</ul>
+    ${langs.length ? `<h2 class="q-h" id="q-langs">${tr("langsH")}</h2><ul class="q-list" aria-labelledby="q-langs">${langs.map(l =>
+      row("#k=nyelv:" + l.tag.slice(5), "k=nyelv:" + l.tag.slice(5), langTitle(l.tag), tr("churches", l.count))).join("")}</ul>` : ""}
+    <p class="q-foot">${tr("qFoot")}</p></div>`;
 }
 function renderPresets() { panel.dataset.v = "presets"; panel.innerHTML = presetsHTML(); }
 function closePresets() { S.sub = null; dropHash(); withTransition(render, "back"); }
@@ -892,25 +1156,25 @@ panel.addEventListener("click", e => { if (e.target.closest("#q-back")) closePre
 /* ---------- Mentett, and the list beside the map (desktop Térkép) ---------- */
 function renderSaved() {
   panel.dataset.v = "saved";
-  const head = sub => `<header class="bhead"><h1>Mentett</h1>${sub ? `<p class="bh-line">${esc(sub)}</p>` : ""}</header>`;
+  const head = sub => `<header class="bhead"><h1>${tr("saved")}</h1>${sub ? `<p class="bh-line">${esc(sub)}</p>` : ""}</header>`;
   if (S.loading || S.error) { panel.innerHTML = head("") + stateHTML(); return; }
   const ctx = dayContext(selDate());
   const saved = Saved.ids().map(id => BY_ID.get(id)).filter(Boolean).map(c => ({ c, di: dayInfoCached(c, ctx), dist: distOf(c), os: null })).sort((a, b) => a.dist - b.dist);
-  panel.innerHTML = head(saved.length ? `${saved.length} templom · ${dayLabel(S.dayOffset).toLowerCase()} · távolság: ${mine() ? "a helyzeted" : S.origin}` : "")
-    + (saved.length ? `${LIST_COLS}<ul class="brows">${saved.map(listRowHTML).join("")}</ul>`
-      : emptyHTML("Még nincs mentett templom", "A templom oldalán a Mentés gombbal teheted ide, és itt mindig kéznél lesz.", false));
+  panel.innerHTML = head(saved.length ? tr("savedSub", saved.length, S.dayOffset, originName()) : "")
+    + (saved.length ? `${LIST_COLS()}<ul class="brows">${saved.map(listRowHTML).join("")}</ul>`
+      : emptyHTML(tr("savedEmptyH"), tr("savedEmptyP"), false));
 }
 function renderMapList(rows) {
   panel.dataset.v = "map";
-  panel.innerHTML = `<header class="bhead"><h1>Térkép</h1><p class="bh-line">Koppints egy templomra a térképen, vagy válassz a listából.</p>`
-    + `<button class="s-field" type="button" data-tabgo="list">${ICONS.search}<span>${esc(S.q.trim() || "Templom vagy település")}</span></button></header>` + listHTML(rows);
+  panel.innerHTML = `<header class="bhead"><h1>${tr("map")}</h1><p class="bh-line">${tr("mapHint")}</p>`
+    + `<button class="s-field" type="button" data-tabgo="list">${ICONS.search}<span>${esc(S.q.trim() || tr("placeholder"))}</span></button></header>` + listHTML(rows);
 }
 
 /* ---------- Térkép (phone): the mini pass of the tapped or the next church ---------- */
 function renderMapCard() {
   const el = $("#mapcard");
   el.classList.remove("go", "is-pass");
-  if (S.loading || S.error) { el.innerHTML = `<p class="mc-msg">${S.error ? esc(S.error) : "Templomok betöltése…"}</p>`; return; }
+  if (S.loading || S.error) { el.innerHTML = `<p class="mc-msg">${esc(stateText())}</p>`; return; }
   const dep = departures(), m = nowMin();
   let x = null, isPass = false;
   if (S.pick && BY_ID.has(S.pick)) {
@@ -919,11 +1183,11 @@ function renderMapCard() {
     const i = up.find(i => MASSK.includes(i.k)) || up[0];
     x = i ? depOf(c, dist, i, m) : { c, dist, i: null, walk: walkMin(dist) };
   } else if (dep.pass) { x = dep.pass; isPass = true; el.classList.add("is-pass"); if (mine()) el.classList.add("go"); }
-  if (!x) { el.innerHTML = `<p class="mc-msg">Ma már nincs több ismert szentmise vagy gyóntatás a közelben.</p>`; return; }
+  if (!x) { el.innerHTML = `<p class="mc-msg">${tr("mcNone")}</p>`; return; }
   const after = dep.rows.find(r => r.c.id !== x.c.id), st = x.i ? statusOf(x, m) : null;
   // The pass (navy; amber from the visitor's own position) says its own status first in words; a tapped church gets
   // the board's status chip.
-  const meta = [isPass ? passStatus(x, m) : "", x.i ? kindShort(x.c, x.i) : "ma már nincs", kmText(x.dist), x.walk != null ? x.walk + NB + "perc gyalog" : ""].filter(Boolean).join(" · ");
+  const meta = [isPass ? passStatus(x, m) : "", x.i ? kindShort(x.c, x.i) : tr("noMoreToday"), kmText(x.dist), x.walk != null ? tr("walkLong", x.walk) : ""].filter(Boolean).join(" · ");
   el.innerHTML = `<button class="mc-main" type="button" data-id="${x.c.id}"><b class="mid">${x.i ? esc(showT(x.i.t)) : "–"}</b><span class="mc-t"><strong>${esc(x.c.name)}</strong>`
     + `<span>${esc(meta)}</span></span>${st && !isPass ? `<span class="chip ${st.cls}">${esc(st.text)}</span>` : ""}</button>`
     + (after ? `<button class="mc-row" type="button" data-id="${after.c.id}"><b>${esc(showT(after.i.t))}</b><span>${esc(after.c.name)} · ${esc(kindShort(after.c, after.i))}</span>`
@@ -932,66 +1196,63 @@ function renderMapCard() {
 const ALLK = ["mass", "rorate", "conf", "ador", "prayer"];
 $("#mapcard").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) select(+b.dataset.id); });
 function locateMe({ quiet = false } = {}) {
-  if (!navigator.geolocation) { toast("Ez a böngésző nem adja meg a helyzetet. Válassz kiindulópontot."); return; }
-  if (!quiet) toast("Helymeghatározás…");
+  if (!navigator.geolocation) { toast(tr("geoNo")); return; }
+  if (!quiet) toast(tr("geoWait"));
   navigator.geolocation.getCurrentPosition(p => {
     ORIGINS["Saját helyzetem"] = [p.coords.latitude, p.coords.longitude]; S.origin = "Saját helyzetem"; Track.once("locate");
     MapView.me?.(p.coords.latitude, p.coords.longitude);
     MapView.focus(p.coords.latitude, p.coords.longitude, 13); toast("");
     render();
-  }, () => toast("A helyzeted nem érhető el. Engedélyezd a böngészőben, vagy válassz kiindulópontot."), { timeout: 10000, maximumAge: 300000 });
+  }, () => toast(tr("geoFail")), { timeout: 10000, maximumAge: 300000 });
 }
 $("#locate-btn").addEventListener("click", () => locateMe());
 
 /* ---------- Church page ---------- */
-const SEASON_NAME = Object.fromEntries(Object.entries(C.PERIOD_INFO).map(([k, v]) => [k, v.adj]));
-const ORDW = { 1: "első", 2: "második", 3: "harmadik", 4: "negyedik", 5: "ötödik", "-1": "utolsó" };
-const DAYW = ["vasárnapján", "hétfőjén", "keddjén", "szerdáján", "csütörtökén", "péntekjén", "szombatján"];
+// A season's adjective ("nyári időszámítás", "adventi"; "summer time", "Advent"), calendar.js PERIOD_INFO.
+const seasonName = p => { const v = C.PERIOD_INFO[p]; return v ? (LANG === "en" && v.en ? v.en.adj : v.adj) : p; };
 // "minden hónap utolsó szombatján" when a parish note does not already say it; "a hónap 4. vasárnapja kivételével" for most weeks.
-const DAYW_EXC = ["vasárnapja", "hétfője", "keddje", "szerdája", "csütörtöke", "péntekje", "szombatja"];
 function weeksText(w, dow) {
-  const missing = [1, 2, 3, 4, 5].filter(n => !w.includes(n));
-  if (!w.includes(-1) && w.length >= 3 && missing.length <= 2) return "a hónap " + missing.map(n => ORDW[n]).join(" és ") + " " + DAYW_EXC[dow] + " kivételével";
-  return "a hónap " + w.map(n => ORDW[n]).join(" és ") + " " + DAYW[dow];
+  const missing = [1, 2, 3, 4, 5].filter(n => !w.includes(n)), ordw = tr("ordw");
+  if (!w.includes(-1) && w.length >= 3 && missing.length <= 2) return tr("weeksExcept", missing.map(n => ordw[n]).join(tr("and")), dow);
+  return tr("weeksOn", w.map(n => ordw[n]).join(tr("and")), dow);
 }
-const EVERYW = { 2: "kéthetente", 3: "háromhetente", 4: "négyhetente" };
-// "kéthetente, legközelebb nov. 8."
+// "kéthetente, legközelebb nov. 8." ("every two weeks, next on 8 Nov")
 function everyText(s, dow) {
   if (!s.e) return "";
   const from = now(), next = C.nextDate(from, d => d.getDay() === dow && C.everyOk(d, s.e, s.a) && seasonOk(s, { date: d }));
-  return (EVERYW[s.e] || s.e + " hetente") + (next ? ", legközelebb " + shortDate(next) : "");
+  return tr("every", s.e) + (next ? tr("everyNext", shortDate(next)) : "");
 }
-const rangeText = v => v.split(",").map(r => r.split("/").map(x => { const [m, d] = x.split("-").map(Number); return `${MON[m - 1]} ${d}.`; }).join(" – ")).join(", ");
+const rangeText = v => v.split(",").map(r => r.split("/").map(x => { const [m, d] = x.split("-").map(Number); return shortDate(new Date(2000, m - 1, d)); }).join(" – ")).join(", ");
 // The week is shown one kind at a time (Mise / Gyónás / Szentségimádás), only the kinds this church has; Mise first.
 // Prayers (Vesperás, rózsafüzér…) stay with the Masses, by their own names.
-const WEEK_KINDS = [["mass", "Mise"], ["conf", "Gyónás"], ["ador", "Szentség&shy;imádás"]];
+const WEEK_KINDS = () => ["mass", "conf", "ador"].map((k, n) => [k, tr("weekSeg")[n]]);
 const weekRegular = (c, ctx) => c.svc.filter(s => isRegular(s) && s.k !== "rorate" && seasonOk(s, ctx));
 const ofWeekKind = (s, kind) => kind === "mass" ? s.k === "mass" || s.k === "prayer" : s.k === kind;
-const weekKinds = (c, ctx) => { const reg = weekRegular(c, ctx); return WEEK_KINDS.map(([k]) => k).filter(k => reg.some(s => ofWeekKind(s, k))); };
+const weekKinds = (c, ctx) => { const reg = weekRegular(c, ctx); return ["mass", "conf", "ador"].filter(k => reg.some(s => ofWeekKind(s, k))); };
 const weekKindOf = (c, ctx) => { const ks = weekKinds(c, ctx); return ks.includes(S.wk) ? S.wk : ks[0] || "mass"; };
 function weekTable(c, ctx, kind = weekKindOf(c, ctx)) {
   const today = now().getDay();
   const reg = weekRegular(c, ctx);
   // The label goes into HTML as is: a prayer's name is the parish's own text, so it is escaped here.
-  const svcLabel = s => s.k === "prayer" ? `${esc(showT(s.t))} ${esc(s.n || "ájtatosság")}` : esc(showT(s.t));
+  const svcLabel = s => s.k === "prayer" ? `${esc(showT(s.t))} ${esc(s.n || tr("devotionLc"))}` : esc(showT(s.t));
   const withHours = c.onlyServices || c.hours.length > 0;
   const item = (s, dow, label) => {
-    const extra = [s.w ? weeksText(s.w, dow) : "", everyText(s, dow), s.skip ? "ünnepnapokon nincs" : "", s.k === "prayer" ? "" : s.n, whoWhere(s)].filter(Boolean).join(" · ");
+    const extra = [s.w ? weeksText(s.w, dow) : "", everyText(s, dow), s.skip ? tr("noHolidays") : "", s.k === "prayer" ? "" : s.n, whoWhere(s)].filter(Boolean).join(" · ");
     return `<span class="wt"><span class="t">${label}</span>${extra ? `<small>${esc(extra)}</small>` : ""}${tagsHTML(s.g)}</span>`;
   };
   const rows = [1, 2, 3, 4, 5, 6, 0].map(dow => {
     const list = reg.filter(s => ofWeekKind(s, kind) && s.d.includes(dow)).sort((a, b) => mins(a.t) - mins(b.t))
       .map(s => item(s, dow, kind === "mass" ? svcLabel(s) : esc(range(showT(s.t), s.u && showT(s.u))))).join("");
-    return `<tr class="${dow === today ? "today" : ""}"><th scope="row">${DAYN[dow].slice(0, 3)}.</th><td>${list || "–"}</td>${withHours ? `<td class="hrs">${esc(hoursText(c, dow))}</td>` : ""}</tr>`;
+    return `<tr class="${dow === today ? "today" : ""}"><th scope="row">${tr("day3", dow)}</th><td>${list || "–"}</td>${withHours ? `<td class="hrs">${esc(hoursText(c, dow))}</td>` : ""}</tr>`;
   }).join("");
-  const head = kind === "conf" ? "Gyónás" : kind === "ador" ? "Szentségimádás" : massWord(c) === "Szent Liturgia" ? "Liturgia" : "Szentmise";
-  return `<thead><tr><th scope="col">Nap</th><th scope="col">${head}</th>${withHours ? `<th scope="col">Nyitva</th>` : ""}</tr></thead><tbody>${rows}</tbody>`;
+  const head = tr(kind === "conf" ? "thConf" : kind === "ador" ? "thAdor" : c.rite === "gk" ? "thLiturgy" : "thMass");
+  return `<thead><tr><th scope="col">${tr("thDay")}</th><th scope="col">${head}</th>${withHours ? `<th scope="col">${tr("thOpen")}</th>` : ""}</tr></thead><tbody>${rows}</tbody>`;
 }
 // The week's segmented control, only when the church has more than one kind.
 function weekSegHTML(c, ctx) {
   const ks = weekKinds(c, ctx), cur = weekKindOf(c, ctx);
   if (ks.length < 2) return "";
-  return `<div class="ui-seg d-wseg" id="d-wseg" role="group" aria-label="A heti rend: alkalom">${WEEK_KINDS.filter(([k]) => ks.includes(k))
+  return `<div class="ui-seg d-wseg" id="d-wseg" role="group" aria-label="${tr("weekSegAria")}">${WEEK_KINDS().filter(([k]) => ks.includes(k))
     .map(([k, l]) => `<button type="button" data-wk="${k}" aria-pressed="${k === cur}">${l}</button>`).join("")}</div>`;
 }
 // Which named seasons does this church use, which one applies now, and when does it change?
@@ -1003,13 +1264,12 @@ function seasonNote(c, ctx) {
   const nowKey = activeOn(ctx.date);
   let change = null;
   for (let i = 1; i <= 366 && !change; i++) { const d = C.addDays(ctx.date, i); if (activeOn(d) !== nowKey) change = d; }
-  const describe = s => s.v ? rangeText(s.v) : s.p === "summer" || s.p === "winter" ? "óraátállításhoz igazodva"
-    : ["advent", "lent", "eastertide", "christmas"].includes(s.p) ? "az egyházi év szerint" : rangeText(C.PERIOD_INFO[s.p].range || "");
-  const names = key => key.split(",").filter(Boolean).map(p => SEASON_NAME[p]).join(" és ") || "–";
+  const describe = s => s.v ? rangeText(s.v) : s.p === "summer" || s.p === "winter" ? tr("byClock")
+    : ["advent", "lent", "eastertide", "christmas"].includes(s.p) ? tr("byChurchYear") : rangeText(C.PERIOD_INFO[s.p].range || "");
+  const names = key => key.split(",").filter(Boolean).map(seasonName).join(tr("and")) || "–";
   const active = [...groups.values()].filter(s => nowKey.split(",").includes(s.p));
-  const list = [...new Map([...groups.values()].map(s => [s.p, s])).values()].map(s => `${SEASON_NAME[s.p]}: ${describe(s)}`).join(" · ");
-  const az = w => /^[aáeéiíoóöőuúüű]/i.test(w) ? "az" : "a";
-  return `<p class="muted season">${active.length ? `Most ${az(names(nowKey))} <b>${names(nowKey)}</b> miserend érvényes.` : ""}${change ? ` Következő váltás: ${change.getFullYear() !== ctx.date.getFullYear() ? change.getFullYear() + ". " : ""}${shortDate(change)} (${names(activeOn(change))} rend).` : ""}<br>${esc(list)}</p>`;
+  const list = [...new Map([...groups.values()].map(s => [s.p, s])).values()].map(s => `${seasonName(s.p)}: ${describe(s)}`).join(" · ");
+  return `<p class="muted season">${active.length ? tr("seasonNow", names(nowKey)) : ""}${change ? tr("seasonNext", dateMaybeY(change, ctx.date), names(activeOn(change))) : ""}<br>${esc(list)}</p>`;
 }
 // The coming days (from today, a week ahead) that have times from the parish's own weekly schedule.
 function datedDays(c) {
@@ -1024,17 +1284,17 @@ function datedWeekHTML(c, days = datedDays(c)) {
     const dt = new Date(day + "T12:00"), list = c.dated.filter(d => d.date === day).sort((a, b) => mins(a.t) - mins(b.t));
     const ms = list.filter(i => i.k === "mass" || i.k === "rorate").map(i => showT(i.t)).join(" · ");
     const cs = list.filter(i => i.k === "conf").map(i => range(i.t, i.u)).join(" · ");
-    const other = list.filter(i => i.k === "prayer" || i.k === "ador").map(i => `${showT(i.t)} ${i.n || (i.k === "ador" ? "szentségimádás" : "")}`).join(" · ");
-    return `<tr class="${day === today ? "today" : ""}"><th scope="row">${DAYN[dt.getDay()].slice(0, 3)}.<small>${shortDate(dt)}</small></th><td><span class="wt"><span class="t">${esc(ms) || "–"}</span></span>${cs ? `<span class="wt"><small>gyónás: ${esc(cs)}</small></span>` : ""}${other ? `<span class="wt"><small>${esc(other)}</small></span>` : ""}</td></tr>`;
+    const other = list.filter(i => i.k === "prayer" || i.k === "ador").map(i => `${showT(i.t)} ${i.n || (i.k === "ador" ? tr("adorLc") : "")}`).join(" · ");
+    return `<tr class="${day === today ? "today" : ""}"><th scope="row">${tr("day3", dt.getDay())}<small>${shortDate(dt)}</small></th><td><span class="wt"><span class="t">${esc(ms) || "–"}</span></span>${cs ? `<span class="wt"><small>${tr("datedConf")}${esc(cs)}</small></span>` : ""}${other ? `<span class="wt"><small>${esc(other)}</small></span>` : ""}</td></tr>`;
   }).join("");
-  return `<div class="week"><table><thead><tr><th scope="col">Nap</th><th scope="col">Szentmise</th></tr></thead><tbody>${rows}</tbody></table></div>${url ? `<p class="muted source">Forrás: <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">a templom heti miserendje (PDF)</a></p>` : ""}`;
+  return `<div class="week"><table><thead><tr><th scope="col">${tr("thDay")}</th><th scope="col">${tr("thMass")}</th></tr></thead><tbody>${rows}</tbody></table></div>${url ? `<p class="muted source">${tr("datedSource").replace("{u}", esc(url))}</p>` : ""}`;
 }
 const rorateRules = c => c.svc.filter(s => isRegular(s) && s.k === "rorate").sort((a, b) => mins(a.t) - mins(b.t));
 function rorateHTML(c, rr = rorateRules(c)) {
   if (!rr.length) return "";
   const y = now().getMonth() === 11 && now().getDate() > 24 ? now().getFullYear() + 1 : now().getFullYear();
   const s = C.adventStart(y);
-  return `<h4 class="d-sub">Rorate · advent idején (${shortDate(s)} – dec. 24.)</h4><ul class="d-mini">${rr.map(r =>
+  return `<h4 class="d-sub">${tr("rorateHead", shortDate(s), shortDate(new Date(y, 11, 24)))}</h4><ul class="d-mini">${rr.map(r =>
     `<li><b class="t">${esc(showT(r.t))}</b><span>${daysText(r.d)}${r.n ? `<small>${esc(r.n)}</small>` : ""}</span></li>`).join("")}</ul>`;
 }
 const ownFeastOf = (c, k) => c.ownFeasts.find(f => f.key === k);
@@ -1050,11 +1310,13 @@ function feastList(c) {
 }
 function feastScheduleHTML(c, list = feastList(c)) {
   if (!list.length) return "";
-  return `<h4 class="d-sub">Ünnepi miserend</h4><div class="ev-list">${list.map(({ k, d }) => {
+  const kw = tr("feastTimes");
+  return `<h4 class="d-sub">${tr("feastSched")}</h4><div class="ev-list">${list.map(({ k, d }) => {
     const di = dayInfo(c, dayContext(d));
-    const times = di.items.filter(i => i.k !== "ev").map(i => `${esc(range(showT(i.t), i.end))} ${i.k === "mass" ? "mise" : i.k === "conf" ? "gyónás" : i.k === "ador" ? "szentségimádás" : i.k === "prayer" ? esc(i.what) : "rorate"}${i.n ? " (" + esc(i.n) + ")" : ""}`).join(" · ");
-    return `<div class="ev"><div class="date"><b>${d.getDate()}</b><small>${MON[d.getMonth()]}</small></div><div><h5>${esc((ownFeastOf(c, k) || C.FEAST_BY_KEY[k]).name)}</h5>
-      <div class="muted">${DAYN[d.getDay()]}${di.feastMode === "sunday" ? " · vasárnapi rend szerint" : ""}</div><div class="feast-times">${times || "–"}</div></div></div>`;
+    const times = di.items.filter(i => i.k !== "ev").map(i => `${esc(range(showT(i.t), i.end))} ${i.k === "prayer" ? esc(i.what) : kw[i.k] || kw.rorate}${i.n ? " (" + esc(i.n) + ")" : ""}`).join(" · ");
+    // An own feast's name is the parish's own text (as entered); a built-in feast's is in the current language.
+    return `<div class="ev"><div class="date"><b>${d.getDate()}</b><small>${MON[d.getMonth()]}</small></div><div><h5>${esc(ownFeastOf(c, k)?.name || feastName(k))}</h5>
+      <div class="muted">${DAYN[d.getDay()]}${di.feastMode === "sunday" ? " · " + tr("bySunday2") : ""}</div><div class="feast-times">${times || "–"}</div></div></div>`;
   }).join("")}</div>`;
 }
 const upcomingEvents = c => c.ev.filter(e => e.date >= ymd(now())).sort((a, b) => a.date.localeCompare(b.date));
@@ -1073,10 +1335,11 @@ function noteHTML(c) {
 }
 // Where the times come from, and the honest caveat, at the foot of the church page.
 function honestHTML(c) {
-  const src = c.parishUpdated ? `A plébánia adatai szerint · frissítve ${esc(longDate(c.parishUpdated))}`
-    : c.source ? `Forrás: ${c.sourceUrl ? `<a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener noreferrer">${esc(SOURCES[c.source] || c.source)}</a>` : esc(SOURCES[c.source] || c.source)}${c.updated ? ` · frissítve ${esc(longDate(c.updated))}` : ""}`
+  const srcName = esc(tr("sources")[c.source] || c.source);
+  const src = c.parishUpdated ? esc(tr("parishData", longDate(c.parishUpdated)))
+    : c.source ? `${tr("srcLabel")}${c.sourceUrl ? `<a href="${esc(c.sourceUrl)}" target="_blank" rel="noopener noreferrer">${srcName}</a>` : srcName}${c.updated ? esc(tr("updated", longDate(c.updated))) : ""}`
     : "";
-  return `<div class="d-honest" id="d-honest">${src ? `<p class="source">${src}</p>` : ""}<p>Az időpontokat a plébániák és a hívek töltik fel, változhatnak. Fontos alkalom előtt kérdezd meg a plébániát. <a href="rolunk.html#forrasok">Honnan jönnek az adatok?</a></p></div>`;
+  return `<div class="d-honest" id="d-honest">${src ? `<p class="source">${src}</p>` : ""}<p>${tr("honest")} <a href="rolunk.html#forrasok">${tr("whereFrom")}</a></p></div>`;
 }
 let toastTimer;
 function toast(msg) {
@@ -1099,13 +1362,13 @@ async function shareChurch(c) {
     try { ok = document.execCommand("copy"); } catch (_) { }
     ta.remove();
   }
-  toast(ok ? "Link másolva" : "A link másolása nem sikerült");
+  toast(ok ? tr("copied") : tr("copyFail"));
 }
 const noSchedule = c => !c.svc.length && !(c.dated || []).length;
 const dayAt = off => { const d = now(); d.setDate(d.getDate() + off); return d; };
 // Same effect as the day select in Keresés.
 function setDayOffset(off) { S.dayOffset = off; if (!isToday()) S.f.open = false; if (!C.inAdvent(selDate())) S.f.rorate = false; }
-const kindLabel = (c, k) => k === "mass" ? massWord(c) : k === "conf" ? "Gyóntatás" : k === "ador" ? "Szentségimádás" : k === "rorate" ? "Rorate" : k === "prayer" ? "Imaóra, ájtatosság" : "Esemény";
+const kindLabel = (c, k) => k === "mass" ? massWord(c) : k === "conf" ? tr("confName") : k === "ador" ? tr("adorName") : k === "rorate" ? tr("rorateLabel") : k === "prayer" ? tr("prayerLabel") : tr("eventLabel");
 // The pass's labelled fields: the next time of the selected day (from now on, today; a Mass first), its kind, the
 // distance and the walk; then its notes and status. Without a time: the distance and the walk, and why.
 function nextHTML(c, di) {
@@ -1113,31 +1376,33 @@ function nextHTML(c, di) {
   const up = di.items.filter(i => i.t && !i.away && (!isToday() || mins(i.end || i.t) >= m));
   const i = up.find(x => x.k === "mass" || x.k === "rorate") || up[0];
   const field = (label, value, cls = "") => `<div><small>${label}</small><b${cls ? ` class="${cls}"` : ""}>${esc(value)}</b></div>`;
-  const where = field("Táv", kmText(dist)) + field("Séta", walk != null ? walk + NB + "perc" : "–");
+  const where = field(tr("fDist"), kmText(dist)) + field(tr("fWalk"), walk != null ? tr("minutes", walk) : "–");
   if (!i) {
-    const why = noSchedule(c) ? `<div class="ui-empty d-empty"><p>Ehhez a templomhoz még nincs feltöltött időpont. Ha tudod a miserendet, küldd be a Javítás gombbal.</p></div>`
-      : `<p class="d-nomore">${isToday() ? "Ma már nincs több alkalom" : "Nincs alkalom ezen a napon"}</p>`;
+    const why = noSchedule(c) ? `<div class="ui-empty d-empty"><p>${tr("noSchedule")}</p></div>`
+      : `<p class="d-nomore">${isToday() ? tr("nothingMoreToday") : tr("nothingThisDay")}</p>`;
     return `<div id="d-next"><div class="d-fields two">${where}</div>${why}</div>`;
   }
   const today = isToday(), x = today && i.k !== "ev" && i.k !== "prayer" ? depOf(c, dist, i, m) : null, st = x ? statusOf(x, m) : null;
   const diff = mins(i.t) - m;
   const note = [...noteOf(i), today ? (x && x.running ? "" : diff > 0 && diff < 180 ? inLong(diff) : "") : dayLabel(S.dayOffset)].filter(Boolean).join(" · ");
-  return `<div id="d-next"><div class="d-fields">${field("Idő", showT(i.t), "big")}${field("Alkalom", kindName(c, i).toLowerCase().replace("szent liturgia", "Szent Liturgia"))}${where}</div>`
+  // The kind in the field: "szentmise", "gyóntatás", "Szent Liturgia" ("Mass", "confession", "Divine Liturgy").
+  const kind = LANG === "hu" ? kindName(c, i).toLowerCase().replace("szent liturgia", "Szent Liturgia") : kindWord(c, i);
+  return `<div id="d-next"><div class="d-fields">${field(tr("fTime"), showT(i.t), "big")}${field(tr("fKind"), kind)}${where}</div>`
     + `${note || (st && st.cls !== "ok") ? `<p class="d-note">${st && st.cls !== "ok" ? `<span class="chip ${st.cls}">${esc(st.text)}</span>` : ""}${note ? `<span>${esc(note)}</span>` : ""}</p>` : ""}</div>`;
 }
 // The selected day: its line, the feast, then its times (past ones greyed, "most tart" while one goes on).
 function dayBoxHTML(c, di) {
   const m = nowMin(), url = httpsUrl(di.datedUrl);
-  const feast = di.feastMode === "dated" ? `<p class="d-feast">A templom heti miserendje szerint${di.feast ? " · " + esc(di.feast) : ""}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">forrás</a>` : ""}</p>`
-    : di.feast ? `<p class="d-feast">Ünnepi miserend · ${esc(di.feast)}${di.feastMode === "sunday" ? " (vasárnapi rend szerint)" : ""}</p>` : "";
+  const feast = di.feastMode === "dated" ? `<p class="d-feast">${tr("byWeekly")}${di.feast ? " · " + esc(di.feast) : ""}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${tr("source")}</a>` : ""}</p>`
+    : di.feast ? `<p class="d-feast">${tr("feastSched")} · ${esc(di.feast)}${di.feastMode === "sunday" ? " " + tr("bySunday") : ""}</p>` : "";
   const rows = di.items.map(i => {
     const past = isToday() && i.t && mins(i.end || i.t) < m, running = isToday() && i.t && i.end && mins(i.t) <= m && m < mins(i.end);
     const main = i.k === "ev" || i.k === "prayer" ? i.what : i.k === "mass" ? kindName(c, i) : kindLabel(c, i.k);
-    const sub = [i.end ? showT(i.end) + "-ig" : "", i.k === "prayer" ? "" : i.n, whoWhere(i)].filter(Boolean).join(" · ");
+    const sub = [i.end ? tr("until", showT(i.end)) : "", i.k === "prayer" ? "" : i.n, whoWhere(i)].filter(Boolean).join(" · ");
     return `<li class="d-row${past ? " past" : ""}"><span class="d-t">${esc(showT(i.t)) || "–"}</span><span class="d-k">${esc(main)}${sub ? `<small>${esc(sub)}</small>` : ""}${tagsHTML(i.g)}</span>`
-      + `${running ? `<span class="chip now">most tart</span>` : ""}</li>`;
-  }).join("") || `<li class="d-row d-none">Nincs meghirdetett alkalom ezen a napon.</li>`;
-  const gospel = gospelHTML(readingOn(selDate()), isToday() ? "Mai evangélium" : "Evangélium");
+      + `${running ? `<span class="chip now">${tr("stNow")}</span>` : ""}</li>`;
+  }).join("") || `<li class="d-row d-none">${tr("noneAnnounced")}</li>`;
+  const gospel = gospelHTML(readingOn(selDate()), isToday() ? tr("gospelToday") : tr("gospel"));
   return `<div class="d-daybox" id="d-daybox"><p class="d-dayline" id="d-dayline">${esc(dayLine(selDate()))}</p>${gospel ? `<p class="d-gospel" id="d-gospel">${gospel}</p>` : ""}${feast}<ul class="d-list" id="d-day" aria-label="${esc(dayLabel(S.dayOffset))}">${rows}</ul></div>`;
 }
 // "A közelben": the NEARBY nearest other churches, measured from this one, with the walk from here and their next time of
@@ -1159,15 +1424,15 @@ function nearbyHTML(c) {
   const ctx = dayContext(selDate());
   const rows = list.map(r => {
     const di = dayInfoCached(r.c, ctx), i = upcoming(di.items).find(i => i.t && !i.away && i.k !== "ev"), w = walkMin(r.dist);
-    const sub = i ? kindShort(r.c, i) : !hasSchedule(r.c) && !di.feastMode ? "még nincs időpont" : isToday() ? "ma már nincs" : "nincs alkalom";
+    const sub = i ? kindShort(r.c, i) : noTimeWord(r.c, di);
     // A time going on now (its start already past) says so, red, as on the board.
     const run = i && isToday() && i.end && mins(i.t) <= nowMin() && nowMin() < mins(i.end);
     return `<li><button class="brow l3" type="button" data-id="${r.c.id}"><b class="b-t">${esc(i ? showT(i.t) : "–")}</b><span class="b-n">`
-      + `<span class="b-name" title="${esc(r.c.name)}">${esc(r.c.name)}</span><small class="b-sub">${run ? `<span class="chip now">most tart</span> ` : ""}${esc(sub).replace(/ (\d\d:\d\d-ig)$/, ' <span class="nw">$1</span>')}</small></span>`
-      + `<span class="b-w">${esc(w != null ? w + NB + "p" : kmText(r.dist))}</span></button></li>`;
+      + `<span class="b-name" title="${esc(r.c.name)}">${esc(r.c.name)}</span><small class="b-sub">${run ? `<span class="chip now">${tr("stNow")}</span> ` : ""}${nwUntil(esc(sub))}</small></span>`
+      + `<span class="b-w">${esc(w != null ? tr("walkShort", w) : kmText(r.dist))}</span></button></li>`;
   }).join("");
-  return `<section class="d-near" id="d-near" aria-labelledby="d-near-h"><h3 class="d-near-h" id="d-near-h">A közelben</h3>`
-    + `<div class="bcols l3" aria-hidden="true"><span>Idő</span><span>Templom</span><span>Séta</span></div><ul class="brows">${rows}</ul></section>`;
+  return `<section class="d-near" id="d-near" aria-labelledby="d-near-h"><h3 class="d-near-h" id="d-near-h">${tr("nearby")}</h3>`
+    + `<div class="bcols l3" aria-hidden="true"><span>${tr("colTime")}</span><span>${tr("colChurch")}</span><span>${tr("colWalk")}</span></div><ul class="brows">${rows}</ul></section>`;
 }
 // "Térképen": the map, on this church. On a phone the Térkép tab with the church picked (its mini pass); on a computer
 // the map beside the page simply comes closer.
@@ -1188,32 +1453,32 @@ function renderDetail() {
   const openFolds = same ? [...prev.querySelectorAll(".ui-fold[open]")].map(f => f.id) : S.weekOpen ? ["f-week"] : [];
   panel.dataset.v = "c" + c.id;
   const dir = dirOf(c), web = webOf(c), saved = Saved.has(c.id);
-  const tiles = [c.phone ? `<a class="d-tile d-act" href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}" aria-label="Hívás: ${esc(c.phone)}" title="${esc(c.phone)}">${ICONS.phone}<span>Hívás</span></a>` : "",
-    web ? `<a class="d-tile d-act" href="${esc(web)}" target="_blank" rel="noopener noreferrer" title="${esc(c.web)}">${ICONS.web}<span>Honlap</span></a>` : "",
-    `<button class="d-tile d-act" id="save-church" type="button" data-save="${c.id}" aria-pressed="${saved}" title="${saveLabel(saved)}">${ICONS.save}<span>Mentés</span></button>`,
-    `<button class="d-tile d-act" id="share" type="button">${ICONS.share}<span>Megosztás</span></button>`,
-    `<button class="d-tile d-act" id="go-suggest" type="button" aria-haspopup="dialog">${ICONS.edit}<span>Javítás</span></button>`].filter(Boolean).join("");
+  const tiles = [c.phone ? `<a class="d-tile d-act" href="tel:${esc(c.phone.replace(/[^\d+]/g, ""))}" aria-label="${esc(tr("callAria", c.phone))}" title="${esc(c.phone)}">${ICONS.phone}<span>${tr("call")}</span></a>` : "",
+    web ? `<a class="d-tile d-act" href="${esc(web)}" target="_blank" rel="noopener noreferrer" title="${esc(c.web)}">${ICONS.web}<span>${tr("web")}</span></a>` : "",
+    `<button class="d-tile d-act" id="save-church" type="button" data-save="${c.id}" aria-pressed="${saved}" title="${saveLabel(saved)}">${ICONS.save}<span>${tr("save")}</span></button>`,
+    `<button class="d-tile d-act" id="share" type="button">${ICONS.share}<span>${tr("share")}</span></button>`,
+    `<button class="d-tile d-act" id="go-suggest" type="button" aria-haspopup="dialog">${ICONS.edit}<span>${tr("suggest")}</span></button>`].filter(Boolean).join("");
   const showDays = !noSchedule(c) || c.ev.length > 0;
-  const days = [...Array(7).keys()].map(i => `<button type="button" data-off="${i}" aria-pressed="${i === S.dayOffset}" aria-label="${esc(dayLabel(i))}"><span>${i === 0 ? "Ma" : DAY_SHORT[dayAt(i).getDay()]}</span><b>${dayAt(i).getDate()}</b></button>`).join("");
+  const days = [...Array(7).keys()].map(i => `<button type="button" data-off="${i}" aria-pressed="${i === S.dayOffset}" aria-label="${esc(dayLabel(i))}"><span>${i === 0 ? tr("today") : DAY_SHORT[dayAt(i).getDay()]}</span><b>${dayAt(i).getDate()}</b></button>`).join("");
   // The week table lists Masses (with prayers), confessions and adoration, one kind at a time; its fold counts those rules.
   const reg = c.svc.filter(s => isRegular(s) && ["mass", "prayer", "conf", "ador"].includes(s.k) && seasonOk(s, ctx));
   const dDays = datedDays(c), feasts = feastList(c), rr = rorateRules(c), evs = upcomingEvents(c);
   const folds = [
-    foldHTML("f-week", (c.dated || []).length ? "Általános heti rend" : "Heti rend", c.svc.some(s => !s.feast) || c.hours.length ? `${weekSegHTML(c, ctx)}<div class="week"><table id="week-t">${weekTable(c, ctx)}</table></div>${seasonNote(c, ctx)}` : "", reg.length),
-    foldHTML("f-dated", "A templom heti miserendje", datedWeekHTML(c, dDays), dDays.length),
-    foldHTML("f-feasts", "Ünnepek és advent", feastScheduleHTML(c, feasts) + rorateHTML(c, rr), feasts.length + rr.length),
-    foldHTML("f-events", "Események", eventsHTML(evs), evs.length),
-    foldHTML("f-note", "Megjegyzés", noteHTML(c), 0),
+    foldHTML("f-week", (c.dated || []).length ? tr("fWeekGeneral") : tr("fWeek"), c.svc.some(s => !s.feast) || c.hours.length ? `${weekSegHTML(c, ctx)}<div class="week"><table id="week-t">${weekTable(c, ctx)}</table></div>${seasonNote(c, ctx)}` : "", reg.length),
+    foldHTML("f-dated", tr("fDated"), datedWeekHTML(c, dDays), dDays.length),
+    foldHTML("f-feasts", tr("fFeasts"), feastScheduleHTML(c, feasts) + rorateHTML(c, rr), feasts.length + rr.length),
+    foldHTML("f-events", tr("fEvents"), eventsHTML(evs), evs.length),
+    foldHTML("f-note", tr("fNote"), noteHTML(c), 0),
   ].join("");
   panel.innerHTML = `<div class="detail" data-id="${c.id}">
-    <div class="d-top d-bar"><button class="bbtn" id="back" type="button">${ICONS.back}Vissza</button></div>
+    <div class="d-top d-bar"><button class="bbtn" id="back" type="button">${ICONS.back}${tr("back")}</button></div>
     <article class="d-pass">${hasPhoto(c) ? photoHTML(c, "d-ph") : ""}
       <div class="d-head"><h2 class="d-name">${esc(c.name)}</h2><p class="d-where">${esc(whereOf(c))}</p>
         <p class="d-tags">${[os.label, riteName(c)].filter(Boolean).map(esc).join(" · ")}</p></div>
       <div class="perf" aria-hidden="true"></div>${nextHTML(c, di)}</article>
-    ${c.approx ? `<p class="d-approx">A templom helye a térképen hozzávetőleges (a település közepe). Útvonaltervezés előtt ellenőrizd a címet.</p>` : ""}
-    <div class="d-actions"><div class="d-gorow"><a class="d-go d-act" href="${dir}" target="_blank" rel="noopener noreferrer">${ICONS.route}Útvonal</a><button class="d-map" id="on-map" type="button">${ICONS.map}Térképen</button></div><div class="d-tiles">${tiles}</div></div>
-    ${showDays ? `<div class="d-days" role="group" aria-label="Nap">${days}</div><label class="d-other"><span>Másik nap…</span>${dateField("d-date", "Másik nap")}</label>${dayBoxHTML(c, di)}` : ""}
+    ${c.approx ? `<p class="d-approx">${tr("approx")}</p>` : ""}
+    <div class="d-actions"><div class="d-gorow"><a class="d-go d-act" href="${dir}" target="_blank" rel="noopener noreferrer">${ICONS.route}${tr("dirs")}</a><button class="d-map" id="on-map" type="button">${ICONS.map}${tr("onMap")}</button></div><div class="d-tiles">${tiles}</div></div>
+    ${showDays ? `<div class="d-days" role="group" aria-label="${tr("dayAria")}">${days}</div><label class="d-other"><span>${tr("otherDay")}</span>${dateField("d-date", tr("otherDayAria"))}</label>${dayBoxHTML(c, di)}` : ""}
     ${folds ? `<div class="d-folds">${folds}</div>` : ""}
     ${nearbyHTML(c)}
     ${honestHTML(c)}
@@ -1252,15 +1517,16 @@ function renderDetail() {
 }
 
 /* ---------- Suggestions: database when live, otherwise a pre-filled GitHub issue ---------- */
-const TYPES = { conf: "Gyóntatási időpont", mass: "Mise időpont", hours: "Nyitvatartás", event: "Esemény", place: "Hely vagy egyéb" };
+// The kinds of suggestion. Their keys are stored; a GitHub issue (demo mode, for the owner) is written in Hungarian.
+const TYPES = () => tr("types");
 function suggestForm(c) {
   return `<p class="s-church">${esc(c.name)}</p><form class="suggest" id="s-form" novalidate>
-    <label class="ui-field" for="s-type"><span>Mit javítanál?</span><select id="s-type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
-    <label class="ui-field" for="s-text"><span>Leírás</span><textarea id="s-text" maxlength="600" rows="4" placeholder="Pl. Szerdánként 17:00–18:00 között is gyóntatnak, a hirdetőtábla szerint."></textarea></label>
-    ${LIVE ? `<label class="ui-field" for="s-contact"><span>E-mail vagy telefon (nem kötelező, csak ha visszakérdeznénk)</span><input id="s-contact" type="text" maxlength="200" autocomplete="email"></label>` : ""}
-    <p class="s-legal">A beküldéssel hozzájárulsz, hogy a javaslatot és a megadott elérhetőséget az <a href="jogi.html#adatkezeles" target="_blank" rel="noopener">adatkezelési tájékoztató</a> szerint kezeljük.</p>
-    <div class="s-send"><button class="ui-btn primary" type="submit" id="s-send">Javaslat beküldése</button><span class="status" id="s-status" role="status"></span></div>
-    <p class="muted">${LIVE ? "A javaslatot egy szerkesztő ellenőrzi, mielőtt megjelenik." : "A beküldés egy GitHub-hibajegyet nyit meg kitöltve (GitHub-fiók kell hozzá)."}</p>
+    <label class="ui-field" for="s-type"><span>${tr("sWhat")}</span><select id="s-type">${Object.entries(TYPES()).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
+    <label class="ui-field" for="s-text"><span>${tr("sText")}</span><textarea id="s-text" maxlength="600" rows="4" placeholder="${tr("sPlaceholder")}"></textarea></label>
+    ${LIVE ? `<label class="ui-field" for="s-contact"><span>${tr("sContact")}</span><input id="s-contact" type="text" maxlength="200" autocomplete="email"></label>` : ""}
+    <p class="s-legal">${tr("sLegal")}</p>
+    <div class="s-send"><button class="ui-btn primary" type="submit" id="s-send">${tr("sSend")}</button><span class="status" id="s-status" role="status"></span></div>
+    <p class="muted">${LIVE ? tr("sChecked") : tr("sGithub")}</p>
   </form>`;
 }
 // "Javítás": the suggestion form in a sheet, filled when it opens (so the minute re-render never wipes a draft).
@@ -1273,14 +1539,14 @@ function bindSuggest(c) {
   $("#s-form").addEventListener("submit", async e => {
     e.preventDefault();
     const text = $("#s-text").value.trim(), type = $("#s-type").value;
-    if (text.length < 5) { st.textContent = "Írj legalább pár szót arról, mi változott."; st.className = "status err"; return; }
+    if (text.length < 5) { st.textContent = tr("sShort"); st.className = "status err"; return; }
     if (!LIVE) {
-      const title = `[${TYPES[type]}] ${c.name} (${c.city})`;
-      const body = `**Templom:** ${c.name}, ${c.city}, ${c.addr} (id: ${c.id})\n**Típus:** ${TYPES[type]}\n\n${text}`;
+      const title = `[${T.hu.types[type]}] ${c.name} (${c.city})`;
+      const body = `**Templom:** ${c.name}, ${c.city}, ${c.addr} (id: ${c.id})\n**Típus:** ${T.hu.types[type]}\n\n${text}`;
       window.open(`https://github.com/${REPO}/issues/new?labels=javaslat&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`, "_blank", "noopener");
-      st.textContent = "Megnyitottuk a beküldő oldalt egy új lapon."; st.className = "status ok"; return;
+      st.textContent = tr("sOpened"); st.className = "status ok"; return;
     }
-    $("#s-send").disabled = true; st.textContent = "Küldés…"; st.className = "status";
+    $("#s-send").disabled = true; st.textContent = tr("sSending"); st.className = "status";
     try {
       const contact = ($("#s-contact")?.value || "").trim() || null;
       const res = await fetch(`${SB_URL}/rest/v1/suggestions`, { method: "POST",
@@ -1288,9 +1554,9 @@ function bindSuggest(c) {
         body: JSON.stringify({ church_id: c.id, type, text, contact }) });
       if (!res.ok) throw new Error("HTTP " + res.status);
       $("#s-text").value = ""; if ($("#s-contact")) $("#s-contact").value = "";
-      st.textContent = "Köszönjük! A javaslat ellenőrzésre vár."; st.className = "status ok"; Track.ev("suggest", c.id);
+      st.textContent = tr("sThanks"); st.className = "status ok"; Track.ev("suggest", c.id);
     } catch (err) {
-      st.textContent = "Nem sikerült elküldeni. Ellenőrizd az internetkapcsolatot, és próbáld újra."; st.className = "status err";
+      st.textContent = tr("sFail"); st.className = "status err";
     } finally { $("#s-send").disabled = false; }
   });
 }
@@ -1306,7 +1572,6 @@ const Offline = (() => {
   // reload: how to try loading the map again once back online (Google Maps); without it the note stays.
   return { mapFailed(reload) { failed = true; retry = reload || null; show(); } };
 })();
-const NO_DATA = "Nincs internetkapcsolat, és még nincs elmentett templomlista ezen az eszközön. Csatlakozz az internethez, és frissítsd az oldalt.";
 
 // Service worker (sw.js): not on a local server unless ?sw=1, so development always sees fresh files.
 (function serviceWorker() {
@@ -1374,7 +1639,6 @@ function fitPadding() {
   if (isDesktop()) return { top: 24, bottom: 24, left: 24, right: Math.max(0, W - ctrls.getBoundingClientRect().left) + 24 };
   return { top: $("#map-search").getBoundingClientRect().bottom + 8, bottom: Math.max(0, H - $("#mapcard").getBoundingClientRect().top) + 8, left: 8, right: 8 };
 }
-const OSM_DATA_CREDIT = 'Templomhelyek: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 // Church markers are created once per church on first show; each draw only adds/removes the ones whose visibility
 // changed and re-styles the ones whose look changed. Cluster markers are thrown away once hidden.
@@ -1416,7 +1680,7 @@ function leafletView() {
   // CARTO's base map (OpenStreetMap data), turned fully grey in styles.css.
   const dark = window.matchMedia("(prefers-color-scheme: dark)");
   const tiles = () => L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark.matches ? "dark_all" : "rastertiles/voyager"}/{z}/{x}/{y}{r}.png`, { maxZoom: 19, subdomains: "abcd",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-közreműködők &copy; <a href="https://carto.com/attributions">CARTO</a>' });
+    attribution: tr("tileCredit") });
   let base = tiles().addTo(map);
   dark.addEventListener?.("change", () => { map.removeLayer(base); base = tiles().addTo(map); });
   $("#zoom-in").addEventListener("click", () => map.zoomIn()); $("#zoom-out").addEventListener("click", () => map.zoomOut());
@@ -1424,12 +1688,12 @@ function leafletView() {
   { const p = fitPadding(); map.fitBounds([[HU_BOUNDS.s, HU_BOUNDS.w], [HU_BOUNDS.n, HU_BOUNDS.e]], { paddingTopLeft: [p.left, p.top], paddingBottomRight: [p.right, p.bottom] }); }
   const layer = L.layerGroup().addTo(map);
   const icons = {};
-  const icon = p => { const k = mkClass(p) + p.label + p.dot + p.sel + (p.n || "") + placeKey(p); return icons[k] || (icons[k] = L.divIcon({ className: "mkicon", iconSize: [0, 0],
-    html: p.n ? `<div class="mkclu" style="--s:${clusterSize(p.n)}px" aria-label="${p.n} templom">${p.n.toLocaleString("hu-HU")}</div>`
+  const icon = p => { const k = LANG + mkClass(p) + p.label + p.dot + p.sel + (p.n || "") + placeKey(p); return icons[k] || (icons[k] = L.divIcon({ className: "mkicon", iconSize: [0, 0],
+    html: p.n ? `<div class="mkclu" style="--s:${clusterSize(p.n)}px" aria-label="${tr("clusterAria", p.n)}">${num(p.n)}</div>`
       : p.dot ? `<div class="mkdot mk-${mkClass(p)}${p.sel ? " sel" : ""}"></div>`
       : `<div class="mkwrap${p.side && p.side !== "up" ? " side-" + p.side : ""}${p.sh ? " sh-" + p.sh : ""}"><span class="mk mk-${mkClass(p)}${p.sel ? " sel" : ""}">${esc(p.label)}</span></div>` })); };
   const draw = makeDiffer(
-    p => { const mk = L.marker([p.lat, p.lon], { title: p.n ? `${p.n} templom – nagyíts rá` : p.c.name, icon: icon({ cls: "none", label: "–", dot: true, sel: false }), keyboard: false });
+    p => { const mk = L.marker([p.lat, p.lon], { title: p.n ? tr("clusterTitle", p.n) : p.c.name, icon: icon({ cls: "none", label: "–", dot: true, sel: false }), keyboard: false });
       mk.on("click", () => p.n ? openCluster(p) : tapChurch(p.c.id)); return mk; },
     (mk, p) => { mk.setIcon(icon(p)); mk.setZIndexOffset(zIndexOf(p)); },
     arr => arr.forEach(m => layer.addLayer(m)),
@@ -1438,6 +1702,8 @@ function leafletView() {
   map.on("moveend", () => queueMarkers());
   return {
     draw, ready: () => true,
+    // Another language: the map's credit line in it (the tiles themselves have no words of ours).
+    relang() { const a = map.attributionControl; if (!a) return; a.removeAttribution(base.options.attribution); base.options.attribution = tr("tileCredit"); a.addAttribution(base.options.attribution); },
     view() { const b = map.getBounds().pad(0.05); return { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast(), zoom: map.getZoom() }; },
     focus(lat, lon, z) { map.flyTo([lat, lon], Math.max(map.getZoom(), z), { duration: .5, animate: motionOk() }); },
     zoomTo(b) { const z = map.getZoom(), t = Math.min(map.getBoundsZoom([[b.s, b.w], [b.n, b.e]], false, L.point(60, 60)), 17);
@@ -1482,8 +1748,8 @@ function googleView() {
   const pal = () => ({ pin: css("--pin"), onPin: css("--on-pin"), amber: css("--amber"), onAmber: css("--on-amber"), grey: css("--ink-3"), bg: css("--bg") });
   let colors = null, iconCache = {};
   const icon = p => {
-    const cls = mkClass(p), k = cls + p.label + p.dot + p.sel + (p.n || "") + placeKey(p); if (iconCache[k]) return iconCache[k];
-    if (p.n) { const d = clusterSize(p.n); return iconCache[k] = { url: cluSVG(colors.pin, colors.onPin, colors.bg, p.n.toLocaleString("hu-HU"), d), scaledSize: new google.maps.Size(d, d), anchor: new google.maps.Point(d / 2, d / 2) }; }
+    const cls = mkClass(p), k = LANG + cls + p.label + p.dot + p.sel + (p.n || "") + placeKey(p); if (iconCache[k]) return iconCache[k];
+    if (p.n) { const d = clusterSize(p.n); return iconCache[k] = { url: cluSVG(colors.pin, colors.onPin, colors.bg, num(p.n), d), scaledSize: new google.maps.Size(d, d), anchor: new google.maps.Point(d / 2, d / 2) }; }
     const fill = cls === "next" ? colors.amber : cls === "none" ? colors.grey : colors.pin, ink = cls === "next" ? colors.onAmber : colors.onPin;
     if (p.dot || cls === "none") return iconCache[k] = { url: dotSVG(fill, colors.bg, cls === "none" ? 4.5 : p.sel ? 7 : 6), scaledSize: new google.maps.Size(20, 20), anchor: new google.maps.Point(10, 10) };
     const sv = pinSVG(fill, ink, p.label, p.sel, colors.pin, p.side, p.sh);
@@ -1500,7 +1766,7 @@ function googleView() {
     fitHU(); google.maps.event.addListenerOnce(gmap, "idle", () => { if (!pendingFocus && !moved) fitHU(); });
     dark.addEventListener?.("change", () => { gmap.setOptions({ styles: dark.matches ? GM_DARK : GM_LIGHT }); colors = pal(); iconCache = {}; queueMarkers(); });
     draw = makeDiffer(
-      p => { const mk = new google.maps.Marker({ position: { lat: p.lat, lng: p.lon }, title: p.n ? `${p.n} templom – nagyíts rá` : p.c.name, optimized: true });
+      p => { const mk = new google.maps.Marker({ position: { lat: p.lat, lng: p.lon }, title: p.n ? tr("clusterTitle", p.n) : p.c.name, optimized: true });
         mk.addListener("click", () => p.n ? openCluster(p) : tapChurch(p.c.id)); return mk; },
       (mk, p) => { mk.setIcon(icon(p)); mk.setZIndex(zIndexOf(p)); },
       arr => arr.forEach(m => m.setMap(gmap)),
@@ -1509,10 +1775,11 @@ function googleView() {
     if (pendingFocus) api.focus(...pendingFocus);
   };
   $("#zoom-in").addEventListener("click", () => gmap && gmap.setZoom(gmap.getZoom() + 1)); $("#zoom-out").addEventListener("click", () => gmap && gmap.setZoom(gmap.getZoom() - 1));
-  window.gm_authFailure = () => { Track.once("error", "map"); $("#notice").innerHTML = "<b>Térképhiba.</b> A Google Maps kulcs nem érvényes ehhez a címhez. Ellenőrizd a kulcs webhely-korlátozását."; };
+  window.gm_authFailure = () => { Track.once("error", "map"); mapError = true; setNotice(); };
   const load = () => {
     const s = document.createElement("script");
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(MAPS_KEY)}&callback=__initGoogle&language=hu&region=HU&loading=async`;
+    // The map's own labels in the app's language at load (Google cannot change them later without a reload).
+    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(MAPS_KEY)}&callback=__initGoogle&language=${LANG}&region=HU&loading=async`;
     s.async = true; s.onerror = () => { s.remove(); Offline.mapFailed(load); }; document.head.appendChild(s);
   };
   load();
@@ -1623,7 +1890,7 @@ function updateMarkers() {
       if (g.length === 1) { list.push(one(g[0], false)); continue; }
       let la = 0, lo = 0, s = 90, w = 180, n = -90, e = -180;
       for (const r of g) { const c = r.c; la += c.lat; lo += c.lon; s = Math.min(s, c.lat); n = Math.max(n, c.lat); w = Math.min(w, c.lon); e = Math.max(e, c.lon); }
-      list.push({ key: `g${z}:${k}`, n: g.length, lat: la / g.length, lon: lo / g.length, b: { s, w, n, e }, cls: "on", label: "", dot: false, sel: false, next: false });
+      list.push({ key: `g${LANG}${z}:${k}`, n: g.length, lat: la / g.length, lon: lo / g.length, b: { s, w, n, e }, cls: "on", label: "", dot: false, sel: false, next: false });
     }
   }
   if (selId && !list.some(p => p.sel)) { const c = BY_ID.get(selId); if (c) list.push(one({ c, di: dayInfoCached(c, dayContext(selDate())) }, true)); }
@@ -1640,14 +1907,34 @@ function render() {
   const rows = S.loading || S.error ? [] : filtered();
   if (S.sel) renderDetail(); else if (S.sub === "presets") renderPresets(); else if (S.tab === "saved") renderSaved(); else if (S.tab === "list") renderSearch(rows); else if (S.tab === "map") renderMapList(rows); else renderMost();
   renderMapCard();
-  $("#map-search-text").textContent = S.q.trim() || "Templom vagy település";
+  $("#map-search-text").textContent = S.q.trim() || tr("placeholder");
   drawMarkers(rows);
   if (key !== lastKey) { if (lastKey) scrollMem[lastKey] = top; col.scrollTop = S.sel ? 0 : scrollMem[key] || 0; lastKey = key; }
   else col.scrollTop = top;
 }
-$("#notice").innerHTML = LIVE
-  ? `<b>Fejlesztés alatt.</b> Az időpontokat a plébániák és a hívek töltik fel, így sok templomnál még hiányoznak. Indulás előtt ellenőrizd a plébánián. ${OSM_DATA_CREDIT}.`
-  : `<b>Bemutató.</b> A templomok valósak, de a mise-, gyóntatási és nyitvatartási időpontok kitalált mintaadatok. Indulás előtt mindig ellenőrizd a plébánián.`;
+// The footer's notice (our own markup): live or demo data, or the map's key error.
+let mapError = false;
+function setNotice() { $("#notice").innerHTML = mapError ? tr("mapError") : LIVE ? `${tr("noticeLive")} ${tr("osmCredit")}.` : tr("noticeDemo"); }
+setNotice();
+// index.html's own text in the current language: data-i18n (text), data-i18n-html (our own markup, never data),
+// data-i18n-aria (aria-label). Until this has run, English text waits hidden (styles.css), so it never flashes Hungarian.
+function applyStatic() {
+  document.querySelectorAll("[data-i18n]").forEach(e => { const v = tr(e.dataset.i18n); if (e.textContent !== v) e.textContent = v; });
+  document.querySelectorAll("[data-i18n-html]").forEach(e => { const v = tr(e.dataset.i18nHtml); if (e.innerHTML !== v) e.innerHTML = v; });
+  document.querySelectorAll("[data-i18n-aria]").forEach(e => e.setAttribute("aria-label", tr(e.dataset.i18nAria)));
+  document.documentElement.classList.add("i18n-on");
+}
+// The "HU · EN" switch (lang.js) changed the language: everything with words in it is drawn again, in place.
+function setLang(l) {
+  LANG = l === "en" ? "en" : "hu"; DAYN = T[LANG].days; DAY_SHORT = T[LANG].dayShort; MON = T[LANG].mon;
+  // The day's schedules and lists keep words (a kind's name): they are worked out again; the open view is rebuilt.
+  dayCache.clear(); depCache.key = ""; LANGS_IN_DATA = null; panel.dataset.v = "";
+  if (S.preset) { const p = presetOf(S.preset.key); if (p) S.preset = { key: p.key, title: p.title, note: p.get().note || "" }; }
+  applyStatic(); setNotice(); MapView.relang?.();
+  render();
+}
+window.addEventListener("langchange", e => setLang(e.detail));
+applyStatic();
 // The mini pass's height, for the map's controls, the toasts and the offline note above it on the map.
 (function measure() {
   const set = () => app.style.setProperty("--mapcard-h", Math.round($("#mapcard").offsetHeight) + "px");
@@ -1671,8 +1958,8 @@ function boot() {
     if (!S.loading) return; // the cached list stays
     S.loading = false;
     // No connection (fetch's TypeError) and nothing saved on this device yet: say so instead of a server error.
-    S.error = e instanceof TypeError || !navigator.onLine ? NO_DATA : "Nem sikerült betölteni a templomokat. Frissítsd az oldalt egy kicsit később.";
-    if (S.error !== NO_DATA) Track.once("error", "data");
+    S.error = e instanceof TypeError || !navigator.onLine ? "errNoData" : "errLoad";
+    if (S.error !== "errNoData") Track.once("error", "data");
     render();
   });
 }

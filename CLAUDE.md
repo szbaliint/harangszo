@@ -1,7 +1,8 @@
 # Harangszó – notes for Claude
 
 Catholic church map for Hungary: where and when there is Mass, confession and adoration.
-Answer the owner (Bálint) in English. The app's UI text is Hungarian; code, comments and commit messages are in English.
+Answer the owner (Bálint) in English. The app's UI text is Hungarian, and the public pages (map, rolunk, jogi) also have
+an English UI for visitors (see "Languages" below); code, comments and commit messages are in English.
 
 Live: https://szbaliint.github.io/harangszo/ (map) · `plebania.html` (parishes) · `admin.html` (admin) · `rolunk.html`
 (about + FAQ) · `jogi.html` (legal).
@@ -36,7 +37,7 @@ Live: https://szbaliint.github.io/harangszo/ (map) · `plebania.html` (parishes)
   every language, Kezdés = `S.f.from`, open now, events, Rorate), a "Gyors keresések" row, results as board rows.
   **Gyors keresések** (`S.sub = "presets"`, route `#gyors`, from Keresés and the footer): ready-made searches with
   shareable links `#k=<key>` (`PRESETS`: vasarnap, szombat-este, este, gyonas, szentsegimadas, rorate, ejfeli,
-  karacsony, husvet; `nyelv:<code>` from the `lang:` tags in the data, with church counts) that open Keresés set up
+  karacsony, husvet; `nyelv:<code>` from the `lang:` tags in the data, with church counts; titles in `T.presetTitle`) that open Keresés set up
   (`applyPreset`: feasts on their next date via LitCal, Rorate only in Advent, else Advent's first weekday with a note; a
   language on its nearest day in a week); a filter changed by hand drops the preset and its hash (`clearPreset`). **Mentett**: saved churches (localStorage) as board rows. The **church page**: navy
   band with Vissza, the pass card (photo + credit, name, address, labelled fields Idő · Alkalom · Táv · Séta, status
@@ -60,6 +61,25 @@ Live: https://szbaliint.github.io/harangszo/ (map) · `plebania.html` (parishes)
   photos straight from upload.wikimedia.org (named in jogi.html's privacy notice).
 - `calendar.js` (`window.LitCal`) – shared by the site, admin, parish page and the Node imports: movable feasts,
   `FEASTS` (+ `FEAST_GROUPS` holyday/public), `PERIOD_INFO` seasons, `inPeriod`, `weekOk`, `everyOk`, `isHoliday`, tags.
+  Each feast, feast group and period also has its English name (`en`), and `tagLabel(t, "en")` / `TAGS_EN` / `LANGS_EN`
+  give tags and languages in English (only the public app uses them; `tagLabel(t)` stays Hungarian).
+- **Languages (HU · EN).** The public pages speak Hungarian or English; the parish portal and admin stay Hungarian.
+  `lang.js` (`window.Lang`, loaded in `<head>` of index.html, rolunk.html, jogi.html) picks the language once per load:
+  `?lang=hu|en` (a shared link; it also becomes the choice) → the saved choice (localStorage `harangszo.lang`) → the
+  browser's language (`hu…` → Hungarian, anything else → English). It sets `<html lang>`; the "HU · EN" switches
+  (`<a data-setlang>` links, footer and desktop top bar of the map, the reading pages' header) change it in place and
+  fire `langchange`. In app.js every UI string is in **`T`** (`T.hu`, `T.en`; a plain string or a function for one with
+  numbers/dates/names) and is read with **`tr("key", …)`**; dates, weekdays, minutes ("7 p"/"7 min"), distances (decimal
+  comma/point, metric), status chips, kinds, the church-year line (English from the calendar, not the readings table's
+  Hungarian day name) and the Gospel line ("(Hungarian)", `hreflang="hu"`) follow it. **To add a string:** a key in
+  `T.hu` and in `T.en`, then `tr("key")`; static text in index.html gets `data-i18n` (text), `data-i18n-html` (our own
+  markup only) or `data-i18n-aria` (aria-label) — `tests/english.test.mjs` fails on a key missing from either language
+  and on Hungarian UI words left on an English screen. Data parishes and imports enter (names, notes, events, own
+  feasts, photo credits) is never translated. `setLang` redraws in place (clears `dayCache`/`depCache`); Google Maps keeps
+  the language it was loaded with until the next load. rolunk.html and jogi.html hold both languages: each `<section
+  id>` (the anchor, the same in both) holds a `<div data-l="hu">` and a `<div data-l="en">`, and CSS shows the page's
+  language; jogi's English is a translation and says the Hungarian prevails. Tests run in a Hungarian browser
+  (`tests/helpers/playwright.mjs` defaults contexts to `locale: "hu-HU"`) unless they name another locale.
 - `admin.html` + `admin.js` – the owner's all-powerful editor (laptop first: navy rail · church list · church): every
   church, suggestions, merge, access requests ("Hozzáférések"), per-church editors, edit history, photo, Statisztika.
   The list is a board (TEMPLOM / IDŐPONT labels, name 800, one grey `ui-meta` line with problems first in red, the
@@ -75,11 +95,14 @@ Live: https://szbaliint.github.io/harangszo/ (map) · `plebania.html` (parishes)
   changed times (amber) and their day rows (`ScheduleEditor.mount({ baseline })`), an amber dot on the tab that holds
   them, and the amber save bar "N nem mentett változás" (red with the reason when a save fails). Undoing every change
   hides the bar. A save lets the amber fade (`ScheduleEditor.settle` → `.chg-out`, 600ms; none under reduced motion).
-- `jogi.html` – impresszum, privacy notice, terms (operator name/contact are still `[PLACEHOLDER]`s); a navy header
-  with Vissza, then hairline sections. `rolunk.html` – "Rólunk és GYIK": who runs it (volunteers, not official), the
-  data sources, when they update, Javítás and the feedback address placeholder, a short FAQ; the same reading-page
+- `jogi.html` – impresszum, privacy notice, terms, with an English translation (operator name/contact are still
+  `[PLACEHOLDER]`s, `data-op="name"`/`"email"`, in both languages; a new localStorage key goes in both tables); a navy header
+  with Vissza, then hairline sections. `rolunk.html` – "Rólunk és GYIK" / "About & FAQ": who runs it (volunteers, not official),
+  "Látogatóknak / For visitors" (Mass in English and other languages via the `#k=nyelv:` presets, Mass or sightseeing,
+  times can change; linked from Gyors keresések' foot), the data sources, when they update, Javítás and the feedback
+  address placeholder (in both languages, `data-op`), a short FAQ; the same reading-page
   layout (the shared `.lg-` block in styles.css; each page keeps only html/body scrolling in its own `<style>`).
-- PWA (map only): `manifest.webmanifest`, `sw.js` (precaches the map's shell; `__BUILD__` is stamped with the commit
+- PWA (map only): `manifest.webmanifest`, `sw.js` (precaches the map's shell, `lang.js` included; `__BUILD__` is stamped with the commit
   by pages.yml, so each deploy offers "Frissítés"; navy theme colour, as every page's `theme-color`), `icons/` (a white
   church bell on the board's navy `#13233f`; PNGs rendered from `bell.svg` by `icons/render.mjs`).
 - `analytics.js` (`window.Track`) – anonymous usage counters from the map (no cookies or ids; off with Do Not Track,
