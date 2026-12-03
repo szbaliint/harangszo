@@ -1,10 +1,10 @@
 feature,area,priority,original,clone,notes
 Today's slots sorted by time from now,core,must,yes,yes,Indulások board (ranked by start time with walking time)
-Day choice: today + next 6 days,core,must,yes,partial,Keresés has 8 days; the board is today only
-Day choice: any date ("other"),core,should,yes,no,date picker beyond 8 days (Christmas/Easter planning)
-Type tabs Mass / Confession / Adoration,core,must,yes,partial,Harangszó has Mind/Mise/Gyónás; adoration has no tab
+Day choice: today + next 6 days,core,must,yes,yes,Keresés has 8 days; the board is today only
+"Day choice: any date (""other"")",core,should,yes,yes,date picker beyond 8 days (Christmas/Easter planning)
+Type tabs Mass / Confession / Adoration,core,must,yes,yes,Harangszó has Mind/Mise/Gyónás; adoration has no tab
 Area filter,core,must,yes,yes,origin select (town) + own position
-Language-of-Mass filter,core,must,yes,partial,"exists as Mass type/tag filter under További szűrők, not prominent"
+Language-of-Mass filter,core,must,yes,yes,"exists as Mass type/tag filter under További szűrők, not prominent"
 From-now filter,core,must,yes,yes,board shows only what is still to come or going on
 Church list grouped by area with thumbnails,browse,should,yes,partial,"search list sorted by distance, no grouping or thumbnails"
 Nearest sort,browse,must,yes,yes,own position
@@ -12,20 +12,20 @@ Map with next Mass per church,map,must,yes,yes,time pins
 Map list beside map with walking minutes,map,could,yes,partial,desktop column; mini pass on phone
 Church: hero photo with credit,church,must,yes,yes,Commons + parish uploads
 Church: next Mass + Directions + website,church,must,yes,yes,
-Church: week view with Mass/Confession/Adoration tabs,church,must,yes,partial,"week timetable mixes kinds, no kind tabs"
+Church: week view with Mass/Confession/Adoration tabs,church,must,yes,yes,"week timetable mixes kinds, no kind tabs"
 Church: slot notes (first Sunday only / in Advent),church,must,yes,yes,rules: weeks/period/feast + notes
-Church: nearby churches with walking time,church,should,yes,no,
-Church: "on the map" link,church,should,yes,no,
+Church: nearby churches with walking time,church,should,yes,yes,
+"Church: ""on the map"" link",church,should,yes,yes,
 Church: about text,church,could,yes,no,parish note exists; no about blurb
 Church: source + last checked date,trust,must,yes,yes,source line
 Report a mistake,trust,must,yes,yes,in-app suggestion form (Javítás)
-Category landing pages (language / Sunday / Saturday vigil / evening / confession / Rorate / feasts),browse,should,yes,no,as shareable preset links into Keresés
-Visitor notes (entry free / how to say you come for Mass),visitors,could,yes,no,Hungarian equivalent for travellers
-English UI,visitors,should,yes,no,Harangszó is Hungarian-only today (PRODUCT.md)
-FAQ,trust,should,yes,no,
-Gospel / readings of the day (link),extras,could,yes,no,link out to a Hungarian daily readings source; no lectionary data
+Category landing pages (language / Sunday / Saturday vigil / evening / confession / Rorate / feasts),browse,should,yes,yes,as shareable preset links into Keresés
+Visitor notes (entry free / how to say you come for Mass),visitors,could,yes,yes,Hungarian equivalent for travellers
+English UI,visitors,should,yes,yes,Harangszó is Hungarian-only today (PRODUCT.md)
+FAQ,trust,should,yes,yes,
+Gospel / readings of the day (link),extras,could,yes,yes,link out to a Hungarian daily readings source; no lectionary data
 Reflections / podcasts links,extras,could,yes,no,link out only
-About page with sourcing and update cadence,trust,should,yes,partial,jogi.html + footer notice
+About page with sourcing and update cadence,trust,should,yes,yes,jogi.html + footer notice
 Feedback / beta badge,trust,could,yes,partial,Javítás per church; no general feedback link
 Their Prague data and photos,content,skip,yes,skip,their content
 Third-party reflections content,content,skip,yes,skip,owned by authors; link out only
