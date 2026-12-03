@@ -1783,13 +1783,16 @@ function googleView() {
     s.async = true; s.onerror = () => { s.remove(); Offline.mapFailed(load); }; document.head.appendChild(s);
   };
   load();
+  const jump = (lat, lng, zoom) => { if (gmap.moveCamera) gmap.moveCamera({ center: { lat, lng }, zoom }); else { gmap.setZoom(zoom); gmap.setCenter({ lat, lng }); } };
   const api = {
     draw: list => draw && draw(list), ready: () => !!(draw && gmap.getBounds()),
     view() { const b = gmap.getBounds(), ne = b.getNorthEast(), sw = b.getSouthWest(), dy = (ne.lat() - sw.lat()) * .05, dx = (ne.lng() - sw.lng()) * .05;
       return { s: sw.lat() - dy, w: sw.lng() - dx, n: ne.lat() + dy, e: ne.lng() + dx, zoom: gmap.getZoom() }; },
-    focus(lat, lon, z) { moved = true; if (!gmap) { pendingFocus = [lat, lon, z]; return; } gmap.panTo({ lat, lng: lon }); if (gmap.getZoom() < z) gmap.setZoom(z); },
+    // Centre and zoom in one move. Zoomed out to the whole country, the pan limit (PAN_BOUNDS) pins the centre to its
+    // middle, so a panTo before the zoom lands there (near Dömsöd) and the zoom then happens around the wrong spot.
+    focus(lat, lon, z) { moved = true; if (!gmap) { pendingFocus = [lat, lon, z]; return; } jump(lat, lon, Math.max(gmap.getZoom(), z)); },
     zoomTo(b) { if (!gmap) return; moved = true; const z = gmap.getZoom();
-      if (b.n - b.s < 1e-4 && b.e - b.w < 1e-4) { gmap.panTo({ lat: b.s, lng: b.w }); gmap.setZoom(Math.max(z + 2, SHOW_ALL_ZOOM)); return; }
+      if (b.n - b.s < 1e-4 && b.e - b.w < 1e-4) { jump(b.s, b.w, Math.max(z + 2, SHOW_ALL_ZOOM)); return; }
       gmap.fitBounds({ north: b.n, south: b.s, east: b.e, west: b.w }, 60);
       google.maps.event.addListenerOnce(gmap, "idle", () => { if (gmap.getZoom() <= z) gmap.setZoom(z + 1); else if (gmap.getZoom() > 17) gmap.setZoom(17); }); },
     me(lat, lon) { if (!gmap) return; const pos = { lat, lng: lon }; if (meMk) meMk.setPosition(pos); else meMk = new google.maps.Marker({ position: pos, map: gmap, clickable: false, zIndex: Z_ME,
