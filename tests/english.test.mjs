@@ -316,6 +316,19 @@ test("every string of T is in both languages, of the same kind", async () => {
   } finally { await close(); }
 });
 
+test("app/index.html in English: the Android download page, its English half only", async () => {
+  const { page, errors, close } = await open({ url: "/app/index.html", wait: false });
+  try {
+    assert.equal(await page.title(), "Harangszó for Android");
+    assert.equal(await page.locator("h1").innerText(), "Harangszó for Android");
+    await page.waitForFunction(() => /· 1\.0$/.test(document.querySelector("#dl").textContent));
+    assert.equal((await page.locator("#dl").innerText()).trim(), "Download · 1.0");
+    assert.deepEqual(await hungarianLeft(page, "body"), []);
+    assert.deepEqual(await typeProblems(page), []);
+    assert.deepEqual(errors, []);
+  } finally { await close(); }
+});
+
 test("rolunk.html in English: the same page, its English half, the Visitors section; anchors still work", async () => {
   const { page, errors, close } = await open({ url: "/rolunk.html#forrasok", wait: false });
   try {
@@ -323,7 +336,7 @@ test("rolunk.html in English: the same page, its English half, the Visitors sect
     assert.equal(await page.locator("h1").innerText(), "About & FAQ");
     assert.equal(await page.locator(".lg-back").innerText(), "Back to the map");
     assert.deepEqual(await page.$$eval(".lg-toc a", as => as.map(a => [a.innerText, a.getAttribute("href")])), [["Who we are", "#kik"], ["For visitors", "#latogatoknak"],
-      ["Where the data comes from", "#forrasok"], ["When it is updated", "#frissites"], ["If you find a mistake", "#hiba"], ["Frequently asked questions", "#gyik"]]);
+      ["Where the data comes from", "#forrasok"], ["When it is updated", "#frissites"], ["If you find a mistake", "#hiba"], ["Android app", "#android"], ["Frequently asked questions", "#gyik"]]);
     // #forrasok lands on its English heading.
     assert.ok(Math.abs(await page.locator('#forrasok [data-l="en"] h2').evaluate(h => h.getBoundingClientRect().top)) < 40);
     const text = await page.locator("main").innerText();

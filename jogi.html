@@ -106,6 +106,12 @@ body{overflow:auto;line-height:1.6}
   <h3>2. Saját helyzet</h3>
   <p>Ha a „Saját helyzetem” gombot használod, a böngésződ engedélyt kér a helymeghatározáshoz. A pozíciódat csak a
     telefonod vagy számítógéped használja a távolságok kiszámításához; <strong>nem küldjük el és nem tároljuk</strong>.</p>
+  <p><strong>Az Android-alkalmazásban</strong> a kezdőképernyő moduljaihoz a telefon megjegyzi az utolsó helyzetedet
+    (amikor a „Saját helyzetem” gombra koppintottál), a közeli templomok következő hét napi időpontjait és a mentett
+    templomaid listáját. Ezek csak a telefonodon vannak: nem küldjük el őket, a telefon biztonsági mentésébe sem
+    kerülnek, és az alkalmazás törlésével törlődnek. Az alkalmazás a helyzetedet csak használat közben, a kérésedre
+    kéri, a háttérben soha. Naponta legfeljebb egyszer megnézi a honlapunkon (GitHub Pages), van-e új verziója; az új
+    verziót a GitHubról (GitHub, Inc.) töltheted le.</p>
 
   <h3>3. Névtelen látogatási statisztika</h3>
   <p>Hogy lássuk, mire használják az oldalt és hol hiányoznak adatok, napi összesített számlálókat vezetünk, például:
@@ -154,6 +160,12 @@ body{overflow:auto;line-height:1.6}
   <p>If you use the “My location” button, your browser asks for permission to determine your location. Your position is
     used only by your phone or computer to calculate distances; <strong>we do not send it anywhere and do not store
     it</strong>.</p>
+  <p><strong>In the Android app</strong>, for the home-screen widgets, the phone remembers your last location (when you
+    tapped “My location”), the next seven days' times of the churches nearby and the list of your saved churches. They
+    stay on your phone only: we do not send them anywhere, they are not included in the phone's backup, and they are
+    deleted when you uninstall the app. The app asks for your location only while you use it and at your request,
+    never in the background. At most once a day it checks on our website (GitHub Pages) whether there is a new version;
+    you download new versions from GitHub (GitHub, Inc.).</p>
 
   <h3>3. Anonymous visit statistics</h3>
   <p>To see what the site is used for and where data is missing, we keep daily totals, for example: “120 visits today”,
@@ -184,6 +196,7 @@ body{overflow:auto;line-height:1.6}
     <tr><th><code>harangszo.readings.v1</code></th><td>A napi evangélium hivatkozása a következő napokra, hogy internet nélkül is látszódjon.</td></tr>
     <tr><th><code>harangszo.seen</code>, <code>harangszo.visit</code></th><td>A statisztikához: melyik napon számolt utoljára ez az eszköz, illetve hogy az aktuális böngészőlapon már számolt-e.</td></tr>
     <tr><th><code>harangszo.notrack</code></th><td>Ha kikapcsoltad a statisztikát.</td></tr>
+    <tr><th><code>harangszo.app.pos.v1</code></th><td>Csak az Android-alkalmazásban: az utolsó helyzeted a kezdőképernyő moduljaihoz.</td></tr>
     <tr><th>Plébániai és adminisztrátori felület</th><td>A bejelentkezéshez szükséges munkamenet (Supabase), a szűrők beállítása és az űrlapba beírt név a lap bezárásáig.</td></tr>
   </table>
   <p>Ezek a szolgáltatás működéséhez, illetve a te kifejezett kérésedre (például mentés) szükségesek. Az alkalmazás
@@ -235,6 +248,7 @@ body{overflow:auto;line-height:1.6}
     <tr><th><code>harangszo.readings.v1</code></th><td>The reference of the day's Gospel for the next few days, so that it shows without internet too.</td></tr>
     <tr><th><code>harangszo.seen</code>, <code>harangszo.visit</code></th><td>For the statistics: on which day this device was last counted, and whether it has already been counted in the current browser tab.</td></tr>
     <tr><th><code>harangszo.notrack</code></th><td>If you turned the statistics off.</td></tr>
+    <tr><th><code>harangszo.app.pos.v1</code></th><td>Only in the Android app: your last location, for the home-screen widgets.</td></tr>
     <tr><th>Parish and administrator portal</th><td>The session needed to sign in (Supabase), the filter settings, and the name typed into the form until the tab is closed.</td></tr>
   </table>
   <p>These are needed for the service to work, or at your explicit request (for example saving). When you install the
