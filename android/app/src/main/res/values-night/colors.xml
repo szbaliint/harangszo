@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark: the board at night. The navy, amber and red keep their values; the panel lifts, the page turns navy-black. -->
+<resources>
+    <color name="board_panel">#22385f</color>
+    <color name="page">#0b1322</color>
+</resources>

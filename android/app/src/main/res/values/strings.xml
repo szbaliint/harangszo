@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English: the default, as on the site (lang.js: a Hungarian phone gets Hungarian, any other English). The app itself
+     follows the language chosen on the site (the snapshot's "lang"); the widget picker follows the phone's. -->
+<resources>
+    <string name="app_name" translatable="false">Harangszó</string>
+
+    <!-- The update check (app/version.json on the site). -->
+    <string name="update_title">A new version is available (%1$s)</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="update_how">After the download, open the file and allow installing from your browser if Android asks (once).</string>
+
+    <!-- "About the app" (the site's footer, inside the app). -->
+    <string name="about_title">About the app</string>
+    <string name="about_version">Harangszó for Android, version %1$s</string>
+    <string name="about_widgets">The widgets show what the app last saw: your last location and your saved churches, kept only on this phone.</string>
+    <string name="about_check">Check for updates</string>
+    <string name="about_close">Close</string>
+    <string name="update_none">This is the latest version.</string>
+    <string name="update_failed">Couldn\'t check for a new version. Try again later.</string>
+
+    <string name="no_app">No app on this phone can open this link.</string>
+    <string name="offline_text">No internet connection, and the app has not been opened online on this phone yet. Connect to the internet and try again.</string>
+    <string name="offline_retry">Try again</string>
+
+    <!-- The widgets in the widget picker. -->
+    <string name="w_next_name">Next Mass</string>
+    <string name="w_next_desc">The nearest Mass you can still reach on foot, from your last location</string>
+    <string name="w_saved_name">Saved churches</string>
+    <string name="w_saved_desc">The next time at each of your saved churches</string>
+    <string name="w_gospel_name">Today\'s Gospel</string>
+    <string name="w_gospel_desc">The day in the church year and its Gospel</string>
+    <string name="w_conf_name">Confession</string>
+    <string name="w_conf_desc">The nearest confession going on now, or the next one today</string>
+</resources>

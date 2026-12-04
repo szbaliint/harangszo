@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Új verzió érhető el (%1$s)</string>
+    <string name="update_download">Letöltés</string>
+    <string name="update_later">Később</string>
+    <string name="update_how">A letöltés után nyisd meg a fájlt, és ha az Android kéri, egyszer engedélyezd a telepítést a böngészőből.</string>
+
+    <string name="about_title">Az alkalmazásról</string>
+    <string name="about_version">Harangszó Androidra, verzió: %1$s</string>
+    <string name="about_widgets">A modulok azt mutatják, amit az alkalmazás legutóbb látott: az utolsó helyzetedet és a mentett templomaidat, csak ezen a telefonon tárolva.</string>
+    <string name="about_check">Frissítés keresése</string>
+    <string name="about_close">Bezárás</string>
+    <string name="update_none">Ez a legfrissebb verzió.</string>
+    <string name="update_failed">Nem sikerült ellenőrizni, van-e új verzió. Próbáld újra később.</string>
+
+    <string name="no_app">Ezen a telefonon nincs alkalmazás, amely megnyitná ezt a linket.</string>
+    <string name="offline_text">Nincs internetkapcsolat, és az alkalmazás ezen a telefonon még nem nyílt meg az interneten. Csatlakozz az internethez, és próbáld újra.</string>
+    <string name="offline_retry">Újra</string>
+
+    <string name="w_next_name">Következő mise</string>
+    <string name="w_next_desc">A legközelebbi szentmise, amelyre gyalog még odaérsz, az utolsó helyzetedtől</string>
+    <string name="w_saved_name">Mentett templomok</string>
+    <string name="w_saved_desc">A mentett templomaid következő időpontjai</string>
+    <string name="w_gospel_name">Mai evangélium</string>
+    <string name="w_gospel_desc">A nap az egyházi évben és az evangéliuma</string>
+    <string name="w_conf_name">Gyónás</string>
+    <string name="w_conf_desc">A legközelebbi gyóntatás, amely most tart, vagy a következő ma</string>
+</resources>

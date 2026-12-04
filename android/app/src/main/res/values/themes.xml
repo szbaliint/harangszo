@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- No action bar: the site draws its own navy board. The window opens navy, so the start never flashes white. -->
+    <style name="Theme.Harangszo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/board</item>
+        <item name="android:colorPrimary">@color/board</item>
+        <item name="android:colorPrimaryDark">@color/board</item>
+        <item name="android:colorAccent">@color/amber</item>
+        <item name="android:statusBarColor">@color/board</item>
+        <item name="android:navigationBarColor">@color/board</item>
+    </style>
+    <!-- The update and "about" dialogs: the system's own, in light or dark as the phone is. -->
+    <style name="Theme.Harangszo.Dialog" parent="android:Theme.DeviceDefault.Light.Dialog.Alert" />
+</resources>
