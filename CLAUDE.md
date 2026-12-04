@@ -5,7 +5,7 @@ Answer the owner (Bálint) in English. The app's UI text is Hungarian, and the p
 an English UI for visitors (see "Languages" below); code, comments and commit messages are in English.
 
 Live: https://szbaliint.github.io/harangszo/ (map) · `plebania.html` (parishes) · `admin.html` (admin) · `rolunk.html`
-(about + FAQ) · `jogi.html` (legal).
+(about + FAQ) · `jogi.html` (legal) · `app/` (Android app download; the app itself is in `android/`).
 
 ## Shape of the app
 
@@ -105,6 +105,36 @@ Live: https://szbaliint.github.io/harangszo/ (map) · `plebania.html` (parishes)
 - PWA (map only): `manifest.webmanifest`, `sw.js` (precaches the map's shell, `lang.js` included; `__BUILD__` is stamped with the commit
   by pages.yml, so each deploy offers "Frissítés"; navy theme colour, as every page's `theme-color`), `icons/` (a white
   church bell on the board's navy `#13233f`; PNGs rendered from `bell.svg` by `icons/render.mjs`).
+- **Android app** (`android/`, plain Kotlin, minSdk 26 / targetSdk 35, package `io.github.szbaliint.harangszo`, no
+  Firebase or analytics; only dependency androidx.webkit). Distributed as a direct APK (GitHub Releases), not Google Play.
+  `MainActivity` = the live site in a WebView at `…/harangszo/?app=android&v=<versionCode>` (JS + DOM storage; links
+  leaving the public site, and plebania.html/admin.html, open outside by Intent; geolocation only for our origin, the
+  Android permission asked the first time the page asks, while in use only; Back asks the page first, then WebView
+  history, then leaves; Android 11+ edge-to-edge with a navy status bar). **The bridge** (`WebBridge.kt`) is
+  `WebViewCompat.addWebMessageListener`, not addJavascriptInterface: `window.HarangszoApp` exists only in frames of
+  `https://szbaliint.github.io`, has only `postMessage(text)`, and every message is checked for main frame, origin and
+  the top URL. Messages: `{"type":"snapshot","snapshot":{…}}` (stored if `SnapshotParser` accepts it) and
+  `{"type":"about"}` (the native "Az alkalmazásról" dialog: version + "Frissítés keresése"). The app calls back into the
+  page with `HarangszoWeb.back()` (true = handled: a sheet, the church page or Gyors keresések closed) and
+  `HarangszoWeb.open(id)` (a widget's church while the app is open; on start the widgets use `#t=<id>`).
+  **The snapshot (v1)** is built in app.js (`widgetSnapshot()`, sent by `appSync()` only when `window.HarangszoApp`
+  exists and the data is live: on load, readings, locate, origin, Mentés, language, and when the app returns to the
+  front): `{v:1, generated, lang, origin:{lat,lon,label,mine}, days:{"YYYY-MM-DD":[{t,end,k:"mass|rorate|conf|ador",
+  w:"mise"…, id, name, walk, dist}]}, saved:[{id,name,days}], readings:[{day,name,gospel,url}]}`: today + 6 days of the
+  40 nearest churches within 25 km (from `dayInfo`, so dated rows, own feasts, feasts and seasons are right), the saved
+  churches' 7 days, the days' Gospel (url only igenaptar). "Near me" = the last own position: inside the app only, the
+  page keeps it in localStorage `harangszo.app.pos.v1` (jogi.html lists it); the visible board still starts from the
+  town. **Widgets** (`Widgets.kt` RemoteViews, `WidgetLogic.kt` pure logic with JUnit tests in `android/app/src/test`):
+  Következő mise (3x2), Mentett (4x2–4x3, up to 5 rows), Mai evangélium (4x1, opens igenaptar), Gyónás (3x2); navy
+  board, Overpass TTFs made by `android/fonts.py` from `fonts/`, amber "indulj HH:MM" within 15 min, red "most tart";
+  absolute times only; no own position → "Nyisd meg az alkalmazást, és koppints a Saját helyzetemre"; older than 7 days
+  → "Nyisd meg az alkalmazást a frissítéshez"; words in `Words.kt` (the snapshot's language). Redrawn every 30 min, at
+  the next change (one inexact alarm), on a new snapshot and on clock/zone changes. **Updates:** the app reads
+  `app/version.json` (`{versionCode, versionName, apkUrl, notes:{hu,en}}`) at most once a day and offers a newer
+  release in a dialog; "Letöltés" opens the APK in the browser. `app/index.html` is the download page (HU/EN, steps,
+  the APK from version.json); the footer shows "Letöltés Androidra" only in an Android browser and "Az alkalmazásról"
+  only inside the app; rolunk.html#android explains it. Local build: `gradle -p android assembleRelease` (Gradle 8.14,
+  JDK 17+, an Android SDK with platform 35 in `android/local.properties`, which is git-ignored).
 - `analytics.js` (`window.Track`) – anonymous usage counters from the map (no cookies or ids; off with Do Not Track,
   in automated browsers unless `?track=1`, and on a device where an admin opened admin.html). Admin shows them under
   "Statisztika". A new event name or key must also be allowed in the `track()` SQL function (014 added tab "most";
@@ -174,6 +204,14 @@ Live: https://szbaliint.github.io/harangszo/ (map) · `plebania.html` (parishes)
   The secret key is used only by the import workflows.
 - Schema changes: add a new numbered, idempotent file in `supabase/migrations/` (safe to run twice) **and** update
   `supabase/schema.sql` to the full state. Apply live via the Supabase connector or the dashboard SQL Editor.
+- **Android release:** raise `versionCode` and `versionName` in `android/version.properties` **and** `app/version.json`
+  (apkUrl `…/releases/download/app-v<name>/harangszo-<name>.apk`, notes `{hu, en}`; `tests/android-app.test.mjs` and the
+  workflow check they match), commit and push to main (the site then serves the new version.json), then tag
+  `app-v<name>` and push the tag: `.github/workflows/android.yml` runs the JUnit tests and lint, builds the APK signed with
+  the secrets `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` / `ANDROID_KEY_ALIAS` and publishes the GitHub
+  Release. Without the secrets it only keeps a debug-signed APK as an artifact. Never commit a keystore. Keep the
+  snapshot format in step on both sides (app.js `widgetSnapshot`, `Snapshot.kt`/`SnapshotParser.kt`); a new kind of
+  message on the bridge must be handled in `WebBridge.kt`.
 - Parish editors must never be able to change admin-only fields (published, importance, import keys): the
   `churches_guard` trigger enforces it — keep it in mind when adding columns.
 - Test UI changes with Playwright against a local `python3 -m http.server`, mocking Supabase; test SQL with PGlite.
