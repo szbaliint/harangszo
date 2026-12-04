@@ -2,7 +2,8 @@ name: Build the Android app
 
 # The Harangszó Android app (android/). A tag app-v<versionName> (e.g. app-v1.1, matching android/version.properties
 # and app/version.json) builds the signed APK and publishes it as the GitHub Release of that tag, where app/version.json's
-# apkUrl points. Run by hand (workflow_dispatch) it only builds, and keeps the APK as a workflow artifact.
+# apkUrl points. Run by hand (workflow_dispatch) it builds and keeps the APK as a workflow artifact; with "publish" ticked
+# it also creates the tag app-v<versionName> on the commit it built and publishes the Release (no tag push needed).
 # Signing: the secrets ANDROID_KEYSTORE_BASE64 (a PKCS12 keystore, base64), ANDROID_KEYSTORE_PASSWORD (the store and
 # key password) and ANDROID_KEY_ALIAS ("harangszo"). Without them the APK is signed with a debug key, kept only as an
 # artifact (never released), and the summary says so.
@@ -11,6 +12,11 @@ on:
   push:
     tags: ["app-v*"]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Also create the tag app-v<versionName> and publish the GitHub Release"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -124,7 +130,7 @@ jobs:
 
   release:
     needs: build
-    if: github.ref_type == 'tag' && needs.build.outputs.signed == 'true'
+    if: needs.build.outputs.signed == 'true' && (github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -142,7 +148,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NAME: ${{ needs.build.outputs.name }}
-          TAG: ${{ github.ref_name }}
+          TAG: app-v${{ needs.build.outputs.name }}
+          SHA: ${{ github.sha }}
         run: |
           python3 - "$NAME" > notes.md <<'PY'
           import json, sys
@@ -154,4 +161,4 @@ jobs:
           print("\nTelepítés / Installing: https://szbaliint.github.io/harangszo/app/")
           PY
           gh release create "$TAG" "harangszo-${NAME}.apk" "harangszo-${NAME}.apk.sha256" \
-            --repo "$GITHUB_REPOSITORY" --title "Harangszó $NAME (Android)" --notes-file notes.md
+            --repo "$GITHUB_REPOSITORY" --target "$SHA" --title "Harangszó $NAME (Android)" --notes-file notes.md
