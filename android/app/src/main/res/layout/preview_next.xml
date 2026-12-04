@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget picker's preview of Következő mise (generated from the widget's own layout; sample texts in strings.xml). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="14dp">
+
+    <TextView
+        android:id="@+id/w_chip"
+        android:text="@string/preview_next_chip"
+        android:layout_width="wrap_content"
+        android:layout_height="26dp"
+        android:background="@drawable/chip_go"
+        android:fontFamily="@font/overpass_extrabold"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingStart="9dp"
+        android:paddingEnd="9dp"
+        android:textColor="@color/on_amber"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/w_time"
+        android:text="@string/preview_next_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:fontFamily="@font/overpass_extrabold"
+        android:fontFeatureSettings="tnum"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textColor="@color/on_board"
+        android:textSize="34sp" />
+
+    <TextView
+        android:id="@+id/w_name"
+        android:text="@string/preview_next_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/overpass_extrabold"
+        android:maxLines="2"
+        android:textColor="@color/on_board"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/w_meta"
+        android:text="@string/preview_next_meta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/overpass_semibold"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textColor="@color/on_board_soft"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/w_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="@font/overpass_extrabold"
+        android:maxLines="1"
+        android:textColor="@color/on_board"
+        android:textSize="17sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/w_message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/overpass_semibold"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="5"
+        android:textColor="@color/on_board_soft"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</LinearLayout>

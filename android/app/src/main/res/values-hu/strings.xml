@@ -25,4 +25,17 @@
     <string name="w_gospel_desc">A nap az egyházi évben és az evangéliuma</string>
     <string name="w_conf_name">Gyónás</string>
     <string name="w_conf_desc">A legközelebbi gyóntatás, amely most tart, vagy a következő ma</string>
+
+    <string name="preview_next_chip">indulj 17:52</string>
+    <string name="preview_next_meta">mise · 650 m · 8 p</string>
+    <string name="preview_conf_chip">most tart</string>
+    <string name="preview_conf_meta">gyónás 18:15-ig · 800 m · 10 p</string>
+    <string name="preview_saved_title">Mentett</string>
+    <string name="preview_saved_0_sub">mise</string>
+    <string name="preview_saved_1_sub">gyónás 18:15-ig</string>
+    <string name="preview_saved_1_chip">most tart</string>
+    <string name="preview_saved_2_sub">mise</string>
+    <string name="preview_saved_2_chip">holnap</string>
+    <string name="preview_gospel_title">Mai evangélium: Mt 15,29-37</string>
+    <string name="preview_gospel_line">Advent 1. hét, szerda</string>
 </resources>

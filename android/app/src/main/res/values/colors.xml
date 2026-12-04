@@ -5,7 +5,6 @@
     <color name="board">#13233f</color>
     <color name="board_panel">#1d3257</color>
     <color name="on_board">#ffffff</color>
-    <color name="on_board_muted">#a9b6cf</color>
     <color name="on_board_soft">#c9d3e6</color>
     <color name="amber">#ffb703</color>
     <color name="on_amber">#3a2a00</color>

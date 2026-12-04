@@ -32,4 +32,29 @@
     <string name="w_gospel_desc">The day in the church year and its Gospel</string>
     <string name="w_conf_name">Confession</string>
     <string name="w_conf_desc">The nearest confession going on now, or the next one today</string>
+
+    <!-- Sample texts of the widget picker's previews (layout/preview_*.xml). -->
+    <string name="preview_next_chip">leave 17:52</string>
+    <string name="preview_next_time" translatable="false">18:00</string>
+    <string name="preview_next_name" translatable="false">Szent Anna-templom</string>
+    <string name="preview_next_meta">Mass · 650 m · 8 min</string>
+    <string name="preview_conf_chip">now on</string>
+    <string name="preview_conf_time" translatable="false">17:00</string>
+    <string name="preview_conf_name" translatable="false">Ferences templom</string>
+    <string name="preview_conf_meta">confession until 18:15 · 800 m · 10 min</string>
+    <string name="preview_saved_title">Saved</string>
+    <string name="preview_saved_0_time" translatable="false">17:30</string>
+    <string name="preview_saved_0_name" translatable="false">Szent István-bazilika</string>
+    <string name="preview_saved_0_sub">Mass</string>
+    <string name="preview_saved_0_chip" translatable="false"></string>
+    <string name="preview_saved_1_time" translatable="false">17:00</string>
+    <string name="preview_saved_1_name" translatable="false">Ferences templom</string>
+    <string name="preview_saved_1_sub">confession until 18:15</string>
+    <string name="preview_saved_1_chip">now on</string>
+    <string name="preview_saved_2_time" translatable="false">07:00</string>
+    <string name="preview_saved_2_name" translatable="false">Szent Anna-templom</string>
+    <string name="preview_saved_2_sub">Mass</string>
+    <string name="preview_saved_2_chip">tomorrow</string>
+    <string name="preview_gospel_title">Today\'s Gospel: Mt 15,29-37 (Hungarian)</string>
+    <string name="preview_gospel_line">Wednesday of the 1st week of Advent</string>
 </resources>
