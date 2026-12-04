@@ -1,0 +1,157 @@
+name: Build the Android app
+
+# The Harangszó Android app (android/). A tag app-v<versionName> (e.g. app-v1.1, matching android/version.properties
+# and app/version.json) builds the signed APK and publishes it as the GitHub Release of that tag, where app/version.json's
+# apkUrl points. Run by hand (workflow_dispatch) it only builds, and keeps the APK as a workflow artifact.
+# Signing: the secrets ANDROID_KEYSTORE_BASE64 (a PKCS12 keystore, base64), ANDROID_KEYSTORE_PASSWORD (the store and
+# key password) and ANDROID_KEY_ALIAS ("harangszo"). Without them the APK is signed with a debug key, kept only as an
+# artifact (never released), and the summary says so.
+
+on:
+  push:
+    tags: ["app-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+      signed: ${{ steps.keystore.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # A pinned Gradle instead of a committed wrapper jar.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Read the version (android/version.properties = app/version.json = the tag)
+        id: version
+        run: |
+          code=$(grep '^versionCode=' android/version.properties | cut -d= -f2 | tr -d '[:space:]')
+          name=$(grep '^versionName=' android/version.properties | cut -d= -f2 | tr -d '[:space:]')
+          python3 - "$code" "$name" <<'PY'
+          import json, sys
+          code, name = int(sys.argv[1]), sys.argv[2]
+          v = json.load(open("app/version.json", encoding="utf-8"))
+          want = f"https://github.com/szbaliint/harangszo/releases/download/app-v{name}/harangszo-{name}.apk"
+          problems = [p for p, bad in [
+              (f"versionCode {v.get('versionCode')} != {code}", v.get("versionCode") != code),
+              (f"versionName {v.get('versionName')} != {name}", v.get("versionName") != name),
+              (f"apkUrl {v.get('apkUrl')} != {want}", v.get("apkUrl") != want)] if bad]
+          if problems:
+              sys.exit("app/version.json does not match android/version.properties: " + "; ".join(problems))
+          PY
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "app-v$name" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match versionName $name (expected app-v$name)."
+            exit 1
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare the signing key (if the secrets are set)
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            umask 077
+            file="$RUNNER_TEMP/harangszo-release.p12"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$file"
+            echo "HARANGSZO_KEYSTORE_FILE=$file" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Release signing key: set."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::The signing secrets are not set: the APK is signed with a debug key and is not released."
+          fi
+
+      - name: Unit tests, lint and the release APK
+        env:
+          HARANGSZO_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          HARANGSZO_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: gradle -p android --no-daemon --stacktrace testReleaseUnitTest lintRelease assembleRelease
+
+      - name: Name the APK
+        env:
+          NAME: ${{ steps.version.outputs.name }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "harangszo-${NAME}.apk"
+          sha256sum "harangszo-${NAME}.apk" | tee "harangszo-${NAME}.apk.sha256"
+
+      - name: Forget the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/harangszo-release.p12"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harangszo-${{ steps.version.outputs.name }}${{ steps.keystore.outputs.signed != 'true' && '-debug-signed' || '' }}
+          path: harangszo-*.apk*
+          if-no-files-found: error
+
+      - name: Summary
+        env:
+          NAME: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.code }}
+          SIGNED: ${{ steps.keystore.outputs.signed }}
+        run: |
+          {
+            echo "## Harangszó for Android $NAME (versionCode $CODE)"
+            if [ "$SIGNED" = "true" ]; then
+              echo "Signed with the release key. The APK is in this run's artifacts."
+              if [ "$GITHUB_REF_TYPE" = "tag" ]; then echo "The release job publishes it as **$GITHUB_REF_NAME**."; fi
+            else
+              echo "**Not signed with the release key** (the ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /"
+              echo "ANDROID_KEY_ALIAS secrets are not set): the APK in the artifacts is signed with a debug key, for trying"
+              echo "out only. It cannot update a properly signed install, and nothing was released."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    needs: build
+    if: github.ref_type == 'tag' && needs.build.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: app/version.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: harangszo-${{ needs.build.outputs.name }}
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.build.outputs.name }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 - "$NAME" > notes.md <<'PY'
+          import json, sys
+          v = json.load(open("app/version.json", encoding="utf-8"))
+          n = v.get("notes") or ""
+          hu, en = (n.get("hu", ""), n.get("en", "")) if isinstance(n, dict) else (n, "")
+          print(hu)
+          if en: print("\n" + en)
+          print("\nTelepítés / Installing: https://szbaliint.github.io/harangszo/app/")
+          PY
+          gh release create "$TAG" "harangszo-${NAME}.apk" "harangszo-${NAME}.apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" --title "Harangszó $NAME (Android)" --notes-file notes.md

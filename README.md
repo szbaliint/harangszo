@@ -22,6 +22,8 @@ A map of Catholic churches in Hungary with Mass and confession times, opening ho
 | `scripts/import-miserend.mjs`, `.github/workflows/import-miserend.yml` | Imports Mass times from miserend.hu. |
 | `calendar.js` | Liturgical calendar: Easter and feast dates, Advent, summer time. |
 | `data.js` | Sample data, used only when no database is configured. |
+| `android/`, `.github/workflows/android.yml` | The Android app: the site in a WebView plus four home-screen widgets; built and released by the workflow. See "Android app" below. |
+| `app/index.html`, `app/version.json` | The app's download page, and the newest version the app checks for. |
 
 Without a database the site shows the 21 sample churches. Without a Google Maps key it uses OpenStreetMap.
 
@@ -189,3 +191,41 @@ Open http://localhost:8000. To test against your database, temporarily paste the
 ## Data and credits
 
 Church locations: © OpenStreetMap contributors, ODbL. Schedules come from [miserend.hu](https://miserend.hu), the Székesfehérvár diocese, editors and the community; each church's page names its source. Church photos come from Wikimedia Commons (each with its author and licence) or from the parish itself.
+
+## Android app
+
+`android/` is a small Kotlin app: the public site in a full-screen WebView, plus four home-screen widgets (Következő mise,
+Mentett templomok, Mai evangélium, Gyónás) that the site keeps filled with the next seven days (the last position the
+app saw, the saved churches, the days' Gospel), so they work offline for a week. It is not on Google Play: people
+download the APK from the site (`app/`, linked from the footer in Android browsers and from rolunk.html), and the app
+offers each new version itself (it reads `app/version.json` once a day).
+
+**Once: the signing key.** Every version must be signed with the same key, or phones refuse the update. Make it once,
+keep it (and its password) safe outside the repository, and add it as secrets:
+
+```sh
+keytool -genkeypair -storetype pkcs12 -keystore harangszo-release.p12 -alias harangszo \
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Harangszo"
+base64 -w0 harangszo-release.p12    # → secret ANDROID_KEYSTORE_BASE64
+```
+
+| Secret | Value |
+|--------|-------|
+| `ANDROID_KEYSTORE_BASE64` | the base64 text of the `.p12` file |
+| `ANDROID_KEYSTORE_PASSWORD` | its password (the store and the key use the same one) |
+| `ANDROID_KEY_ALIAS` | `harangszo` |
+
+**A release.**
+1. Raise `versionCode` (1, 2, 3…) and `versionName` (1.0, 1.1…) in `android/version.properties`, and the same in
+   `app/version.json` (with its `apkUrl` and `notes`). `npm test` checks they match.
+2. Commit and push to `main`.
+3. Tag and push the tag: `git tag app-v1.1 && git push origin app-v1.1`.
+4. **Build the Android app** runs: JUnit tests, lint, the signed APK, and the GitHub Release `app-v1.1` with
+   `harangszo-1.1.apk`. Phones with the app see "Új verzió érhető el (1.1)" within a day.
+
+Running the workflow by hand (Actions → Build the Android app) only builds; the APK is in the run's artifacts. Without
+the secrets it is signed with a debug key: fine to try out, but it is never released and cannot update a real install.
+
+**Local build:** JDK 17+, Gradle 8.14, and an Android SDK with platform 35 (`android/local.properties`:
+`sdk.dir=/path/to/sdk`, not committed): `gradle -p android testDebugUnitTest assembleDebug`. The widgets' fonts are
+static Overpass files made from `fonts/` by `python3 -I android/fonts.py` (fontTools).

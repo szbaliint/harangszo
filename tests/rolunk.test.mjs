@@ -27,8 +27,8 @@ for (const scheme of ["light", "dark"]) {
       // A Hungarian browser: the Hungarian half of the page (the English one is there, hidden; english.test.mjs).
       assert.equal(await p.locator("h1").innerText(), "Rólunk és GYIK");
       assert.deepEqual(await p.$$eval(".lg-toc a", as => as.map(a => [a.innerText, a.getAttribute("href")])),
-        [["Kik vagyunk", "#kik"], ["Látogatóknak", "#latogatoknak"], ["Honnan jönnek az adatok", "#forrasok"], ["Mikor frissül", "#frissites"], ["Ha hibát találsz", "#hiba"], ["Gyakori kérdések", "#gyik"]]);
-      for (const id of ["kik", "latogatoknak", "forrasok", "frissites", "hiba", "gyik"]) assert.equal(await p.locator(`section#${id} h2:visible`).count(), 1, id);
+        [["Kik vagyunk", "#kik"], ["Látogatóknak", "#latogatoknak"], ["Honnan jönnek az adatok", "#forrasok"], ["Mikor frissül", "#frissites"], ["Ha hibát találsz", "#hiba"], ["Android-alkalmazás", "#android"], ["Gyakori kérdések", "#gyik"]]);
+      for (const id of ["kik", "latogatoknak", "forrasok", "frissites", "hiba", "android", "gyik"]) assert.equal(await p.locator(`section#${id} h2:visible`).count(), 1, id);
       const text = await p.locator("main").innerText();
       for (const s of ["önkéntes", "nem a Magyar Katolikus Egyház", "miserend.hu", "Székesfehérvári Egyházmegye", "pesti ferencesek",
         "OpenStreetMap", "Wikimedia Commons", "igenaptar.katolikus.hu", "Javítás", "A plébánia adatai szerint", "sütiket", "plébániai felületen",
@@ -42,7 +42,7 @@ for (const scheme of ["light", "dark"]) {
         "Követ az oldal? Kell regisztrálni?", "Hogyan szerkesztheti a plébániánk a saját miserendjét?"]);
       // The feedback address is still the operator's to fill in, marked as in jogi.html.
       assert.equal(await p.locator('#hiba [data-l="hu"] .lg-todo[data-op="email"]').textContent(), "[KAPCSOLATI E-MAIL CÍM]");
-      for (const href of ["jogi.html#impresszum", "jogi.html#adatkezeles", "plebania.html", "jogi.html", "./"]) assert.ok(await p.locator(`a[href="${href}"]`).count() >= 1, href);
+      for (const href of ["jogi.html#impresszum", "jogi.html#adatkezeles", "plebania.html", "jogi.html", "./", "app/"]) assert.ok(await p.locator(`a[href="${href}"]`).count() >= 1, href);
       // The same navy header as jogi.html; no sideways scroll; Overpass only; nothing loaded from elsewhere.
       assert.equal(await p.locator(".lg-head").evaluate(e => getComputedStyle(e).backgroundColor), "rgb(19, 35, 63)");
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

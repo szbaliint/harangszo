@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "indulj 17:52": the one amber, dark text on it (a pill: 13dp radius on 26dp). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/amber" />
+    <corners android:radius="13dp" />
+</shape>

@@ -48,7 +48,7 @@ test("a prayer's name with markup stays text, and a javascript: source link neve
 });
 
 test("every page forbids inline event-handler attributes, plugins and <base> rewriting", () => {
-  for (const f of ["index.html", "plebania.html", "admin.html", "jogi.html", "rolunk.html"]) {
+  for (const f of ["index.html", "plebania.html", "admin.html", "jogi.html", "rolunk.html", "app/index.html"]) {
     const html = readFileSync(path.join(ROOT, f), "utf8");
     const m = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
     assert.ok(m, `${f} has a CSP meta`);

@@ -162,6 +162,8 @@ const T = {
     tabsAria: "Nézetek", offline: "Nincs internet · a lista működik", suggestH: "Pontosítás vagy új időpont", close: "Bezárás", installH: "Telepítés iPhone-ra",
     installStep1: "Koppints a <b>Megosztás</b> gombra a Safari alsó sávjában.", installStep2: "Válaszd: <b>Főképernyőhöz adás</b>.",
     update: "Új verzió érhető el ·", updateBtn: "Frissítés",
+    // The Android app: the footer's download link (Android browsers only), and inside the app its "about" entry.
+    androidDl: "Letöltés Androidra", appAbout: "Az alkalmazásról",
   },
   en: {
     days: EN_DAYS, dayShort: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], mon: EN_MON, months: EN_MONTHS,
@@ -266,6 +268,7 @@ const T = {
     tabsAria: "Views", offline: "No internet · the list still works", suggestH: "Correction or new time", close: "Close", installH: "Install on iPhone",
     installStep1: "Tap the <b>Share</b> button in Safari's bottom bar.", installStep2: "Choose <b>Add to Home Screen</b>.",
     update: "A new version is available ·", updateBtn: "Update",
+    androidDl: "Download for Android", appAbout: "About the app",
   },
 };
 const tr = (k, ...a) => { const v = k in T[LANG] ? T[LANG][k] : T.hu[k]; return typeof v === "function" ? v(...a) : v; };
@@ -581,7 +584,7 @@ async function fetchReadings() {
     const rows = await res.json(); if (!Array.isArray(rows)) return;
     try { localStorage.setItem(READ_KEY, JSON.stringify({ rows })); } catch (e) { }
     const before = JSON.stringify([...READINGS]); setReadings(rows);
-    if (JSON.stringify([...READINGS]) !== before && !typing()) render();
+    if (JSON.stringify([...READINGS]) !== before) { if (!typing()) render(); appSync(); }
   } catch (e) { } // offline: the saved days stay
 }
 // The table's name for a plain weekday ("1. adventi hét kedd", "Adventi köznapok - december 24.") says no more than the
@@ -830,7 +833,7 @@ function setOrigin(v) {
   if (v === "__me") return locateMe();
   if (!ORIGINS[v]) return;
   S.origin = v; if (v !== "Saját helyzetem") saveOrigin();
-  Track.ev("filter", "origin"); render();
+  Track.ev("filter", "origin"); render(); appSync();
 }
 
 /* ---------- The board: rows kept by key, reranked by FLIP ---------- */
@@ -943,7 +946,7 @@ function renderMost() {
 }
 panel.addEventListener("click", e => {
   const sv = e.target.closest("[data-save]");
-  if (sv) { const id = +sv.dataset.save, on = Saved.toggle(id); if (on) Track.once("save", id); panel.querySelectorAll(`[data-save="${id}"]`).forEach(b => setSaveBtn(b, on)); return; }
+  if (sv) { const id = +sv.dataset.save, on = Saved.toggle(id); if (on) Track.once("save", id); panel.querySelectorAll(`[data-save="${id}"]`).forEach(b => setSaveBtn(b, on)); appSync(); return; }
   const nk = e.target.closest("[data-nk]");
   if (nk) { if (S.nk === nk.dataset.nk) return; S.nk = nk.dataset.nk; if (S.nk) Track.ev("filter", S.nk); return render(); }
   if (e.target.closest("#i-locate")) return locateMe();
@@ -1202,7 +1205,7 @@ function locateMe({ quiet = false } = {}) {
     ORIGINS["Saját helyzetem"] = [p.coords.latitude, p.coords.longitude]; S.origin = "Saját helyzetem"; Track.once("locate");
     MapView.me?.(p.coords.latitude, p.coords.longitude);
     MapView.focus(p.coords.latitude, p.coords.longitude, 13); toast("");
-    render();
+    render(); keepAppPos(p.coords.latitude, p.coords.longitude); appSync();
   }, () => toast(tr("geoFail")), { timeout: 10000, maximumAge: 300000 });
 }
 $("#locate-btn").addEventListener("click", () => locateMe());
@@ -1901,6 +1904,88 @@ function updateMarkers() {
   MapView.draw(list);
 }
 
+/* ---------- Inside the Android app (android/): the widgets' snapshot, Back and the widgets' church links ----------
+   The app offers window.HarangszoApp (postMessage only, and only to this origin's main frame; android/…/WebBridge.kt).
+   The page sends it what the home-screen widgets show, for a week offline: the 7 days' Masses, confessions and adoration
+   of the 40 nearest churches within 25 km of the last own position (else of the chosen town, mine: false), the saved
+   churches' 7 days, and the days' Gospel (format v1, android/…/Snapshot.kt). It is sent when the data or readings load,
+   when the position, the origin, the saved list or the language changes, and when the app comes back to the front.
+   Only inside the app the last own position is kept on the phone (APP_POS, jogi.html), for the widgets. Demo data never
+   reaches a widget. */
+const APP = window.HarangszoApp && typeof window.HarangszoApp.postMessage === "function" ? window.HarangszoApp : null;
+const APP_POS = "harangszo.app.pos.v1", SNAP_DAYS = 7, SNAP_MAX = 290000;
+const appPost = msg => { try { APP.postMessage(JSON.stringify(msg)); } catch (e) { } };
+function appPos() {
+  try { const p = JSON.parse(localStorage.getItem(APP_POS) || "null"); return p && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? p : null; } catch (e) { return null; }
+}
+function keepAppPos(lat, lon) {
+  if (APP) try { localStorage.setItem(APP_POS, JSON.stringify({ lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5 })); } catch (e) { }
+}
+// One church's times of a day for a widget, as the board counts them (Mass, Rorate, confession, adoration; not held
+// elsewhere; the same time twice is one): {t, end, k, w (the board's word: "mise", "gyónás"), id, name, walk, dist}.
+function snapItems(c, dist, ctx) {
+  const walk = walkMin(dist), seen = new Set(), out = [];
+  for (const i of dayInfo(c, ctx).items) {
+    if (!i.t || i.away || !BOARD_KINDS[""].includes(i.k)) continue;
+    const key = (MASSK.includes(i.k) ? "mass" : i.k) + "|" + i.t + "|" + (i.end || "");
+    if (seen.has(key)) continue; seen.add(key);
+    out.push({ t: i.t, end: i.end || null, k: i.k, w: timeWord(c, i), id: c.id, name: c.name, walk, dist: Math.round(dist * 100) / 100 });
+  }
+  return out;
+}
+// The snapshot (cap: the most times a day kept for the nearby churches, lowered if the text grows too big).
+function widgetSnapshot(cap = 150) {
+  const own = mine() ? { lat: ORIGINS[S.origin][0], lon: ORIGINS[S.origin][1] } : appPos();
+  const o = own ? [own.lat, own.lon] : ORIGINS[S.origin];
+  const near = CHURCHES.map(c => ({ c, dist: km(o, [c.lat, c.lon]) })).filter(r => r.dist <= NEAR_KM).sort((a, b) => a.dist - b.dist).slice(0, NEAR_CHURCHES);
+  const saved = Saved.ids().map(id => BY_ID.get(id)).filter(Boolean).map(c => ({ id: c.id, name: c.name, c, dist: km(o, [c.lat, c.lon]), days: {} }));
+  const days = {}, readings = [];
+  for (let n = 0; n < SNAP_DAYS; n++) {
+    const d = now(); d.setDate(d.getDate() + n); // as Keresés' days (selDate)
+    const ctx = dayContext(d);
+    days[ctx.key] = near.flatMap(r => snapItems(r.c, r.dist, ctx)).sort((a, b) => mins(a.t) - mins(b.t) || a.dist - b.dist).slice(0, cap);
+    for (const s of saved) s.days[ctx.key] = snapItems(s.c, s.dist, ctx).slice(0, 30);
+    // The day's name: the readings table's (Hungarian), else the church-year line (in English always from the calendar).
+    const r = readingOn(d);
+    readings.push({ day: ctx.key, name: (LANG === "hu" && r?.name) || litLine(d), gospel: r?.gospel || "", url: r?.url || "" });
+  }
+  return { v: 1, generated: new Date().toISOString(), lang: LANG,
+    origin: { lat: o[0], lon: o[1], label: own ? tr("yourPlace") : S.origin, mine: !!own },
+    days, saved: saved.map(({ id, name, days }) => ({ id, name, days })), readings };
+}
+let snapTimer = 0;
+function appSync() {
+  if (!APP || !LIVE || S.loading || S.error || !CHURCHES.length) return;
+  clearTimeout(snapTimer);
+  snapTimer = setTimeout(() => {
+    let text = "";
+    try { for (const cap of [150, 80, 40]) { text = JSON.stringify({ type: "snapshot", snapshot: widgetSnapshot(cap) }); if (text.length <= SNAP_MAX) break; } } catch (e) { return; }
+    if (text.length <= SNAP_MAX) try { APP.postMessage(text); } catch (e) { }
+  }, 250);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") appSync(); });
+// The app asks the page first when Back is pressed (true: the page handled it), and opens a widget's church.
+if (APP) window.HarangszoWeb = Object.freeze({
+  back() {
+    for (const d of [$("#suggest"), $("#install")]) if (d?.open) { d.close(); return true; }
+    if (S.sel) { back(); return true; }
+    if (S.sub) { closePresets(); return true; }
+    return false;
+  },
+  open(id) {
+    id = Number(id); if (!Number.isSafeInteger(id) || id <= 0) return false;
+    if ($("#suggest")?.open) $("#suggest").close();
+    if (!S.loading && BY_ID.has(id)) select(id); else deepLink = id;
+    return true;
+  },
+});
+// The footer: "Letöltés Androidra" in an Android browser; inside the app "Az alkalmazásról" (the app's own dialog).
+(function appFooter() {
+  $("#android-dl").hidden = !!APP || !/Android/i.test(navigator.userAgent);
+  $("#app-about-p").hidden = !APP;
+  $("#app-about").addEventListener("click", () => appPost({ type: "about" }));
+})();
+
 /* ---------- Boot ---------- */
 // The column remembers where each list was scrolled; a church page opens at its top.
 let lastKey = null; const scrollMem = {};
@@ -1934,7 +2019,7 @@ function setLang(l) {
   dayCache.clear(); depCache.key = ""; LANGS_IN_DATA = null; panel.dataset.v = "";
   if (S.preset) { const p = presetOf(S.preset.key); if (p) S.preset = { key: p.key, title: p.title, note: p.get().note || "" }; }
   applyStatic(); setNotice(); MapView.relang?.();
-  render();
+  render(); appSync();
 }
 window.addEventListener("langchange", e => setLang(e.detail));
 applyStatic();
@@ -1949,14 +2034,14 @@ function boot() {
   fetchReadings();
   const cached = readCache();
   if (cached) { try { setChurches(JSON.parse(cached).map(fromDb)); S.loading = false; } catch (e) { } }
-  render();
+  render(); appSync();
   // Refresh in the background; only re-render if something actually changed.
   fetchLive().then(text => {
     if (text === cached) return;
     setChurches(JSON.parse(text).map(fromDb)); writeCache(text);
     S.loading = false; S.error = "";
     if (!typing()) render();
-    openDeepLink();
+    openDeepLink(); appSync();
   }).catch(e => {
     if (!S.loading) return; // the cached list stays
     S.loading = false;

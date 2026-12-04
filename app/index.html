@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<!-- Defence in depth: no inline event-handler attributes, no plugins, no <base> rewriting. -->
+<meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'; object-src 'none'; base-uri 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title data-en="Harangszó for Android">Harangszó Androidra</title>
+<meta name="description" content="A Harangszó Android-alkalmazása: a térkép és kezdőképernyő-modulok. Letöltés és telepítés lépésről lépésre.">
+<meta name="theme-color" content="#13233f">
+<meta name="theme-color" content="#13233f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icons/bell.svg" type="image/svg+xml">
+<style>*,*::before,*::after{box-sizing:border-box} body{margin:0} [hidden]{display:none!important}</style>
+<link rel="stylesheet" href="../styles.css">
+<style>
+/* A reading page (the shared .lg- layout is in styles.css): the document scrolls, text has room to breathe. */
+html,body{height:auto}
+body{overflow:auto;line-height:1.6}
+</style>
+<!-- Hungarian or English (lang.js, the same choice as the map's): the page holds both, [data-l] shows one. -->
+<script src="../lang.js"></script>
+</head>
+<body>
+<header class="lg-head"><div class="lg-in">
+  <div class="lg-top"><a class="bbtn lg-back" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg><span data-l="hu">Vissza a térképhez</span><span data-l="en">Back to the map</span></a>
+    <p class="langsw" role="group" aria-label="Nyelv · Language"><a href="?lang=hu" hreflang="hu" lang="hu" data-setlang="hu" aria-label="HU, magyar">HU</a><span aria-hidden="true">·</span><a href="?lang=en" hreflang="en" lang="en" data-setlang="en" aria-label="EN, English">EN</a></p>
+    <a class="lg-brand" href="../">Harangszó</a></div>
+  <h1><span data-l="hu">Harangszó Androidra</span><span data-l="en">Harangszó for Android</span></h1>
+  <p class="lg-meta"><span data-l="hu">Ingyenes, a Google Playen kívül, közvetlenül innen. Android 8.0 vagy újabb kell hozzá.</span><span data-l="en">Free, outside Google Play, straight from here. It needs Android 8.0 or newer.</span></p>
+</div></header>
+<main class="lg">
+  <section id="letoltes">
+  <div data-l="hu">
+  <p>Ugyanaz a térkép alkalmazásként, és a kezdőképernyőn modulok: a legközelebbi mise, amelyre gyalog még odaérsz, a
+    mentett templomaid következő időpontjai, a mai evangélium és a legközelebbi gyóntatás.</p>
+  </div>
+  <div data-l="en">
+  <p>The same map as an app, with widgets for your home screen: the nearest Mass you can still reach on foot, the next
+    times at your saved churches, today's Gospel and the nearest confession.</p>
+  </div>
+  <!-- The newest APK: app/version.json's apkUrl (a release asset of this repository); the latest release page until it loads. -->
+  <p><a class="ui-btn primary" id="dl" href="https://github.com/szbaliint/harangszo/releases/latest"><span><span data-l="hu">Letöltés</span><span data-l="en">Download</span><span id="dl-ver"></span></span></a></p>
+  </section>
+
+  <section id="telepites">
+  <div data-l="hu">
+  <h2>Telepítés</h2>
+  <ol>
+    <li>Koppints a Letöltés gombra. A telefon letölti az alkalmazás fájlját (harangszo-….apk).</li>
+    <li>Nyisd meg a letöltött fájlt: a böngésző értesítéséből vagy a Letöltések mappából.</li>
+    <li>Ha az Android megkérdezi, egyszer engedélyezd, hogy ez a böngésző alkalmazást telepíthessen, majd koppints a
+      Telepítésre.</li>
+    <li>A modulokat a kezdőképernyőn adhatod hozzá: tartsd az ujjad egy üres helyen, válaszd a Modulok (Widgetek)
+      lehetőséget, és keresd meg a Harangszót.</li>
+  </ol>
+  <p>Ha új verzió jelenik meg, az alkalmazás indításkor szól, és innen töltheted le. A modulokhoz az alkalmazás az utolsó
+    helyzetedet és a mentett templomaidat csak a telefonodon tárolja; részletek az
+    <a href="../jogi.html#adatkezeles">adatkezelési tájékoztatóban</a>.</p>
+  </div>
+  <div data-l="en">
+  <h2>Installing</h2>
+  <ol>
+    <li>Tap Download. Your phone downloads the app's file (harangszo-….apk).</li>
+    <li>Open the downloaded file: from the browser's notification or from the Downloads folder.</li>
+    <li>If Android asks, allow this browser to install apps (once), then tap Install.</li>
+    <li>Add the widgets on your home screen: touch and hold an empty spot, choose Widgets, and look for Harangszó.</li>
+  </ol>
+  <p>When there is a new version, the app tells you when it starts, and you download it from here. For the widgets, the
+    app keeps your last location and your saved churches only on your phone; details are in the
+    <a href="../jogi.html#adatkezeles">privacy notice</a>.</p>
+  </div>
+  </section>
+</main>
+<script>
+"use strict";
+// The download link: the release asset named by version.json, only if it is this repository's (as the app checks it).
+(function () {
+  const APK = /^https:\/\/github\.com\/szbaliint\/harangszo\/releases\/download\/app-v(\d+(?:\.\d+){0,3})\/harangszo-\1\.apk$/;
+  fetch("version.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(v => {
+    if (!v || typeof v.apkUrl !== "string" || !APK.test(v.apkUrl) || APK.exec(v.apkUrl)[1] !== v.versionName) return;
+    document.getElementById("dl").href = v.apkUrl;
+    document.getElementById("dl-ver").textContent = " · " + v.versionName;
+  }).catch(() => { });
+})();
+</script>
+</body>
+</html>

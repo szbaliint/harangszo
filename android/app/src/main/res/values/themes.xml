@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light by day, dark at night (values-night): WebView reports prefers-color-scheme from the app theme, so the
+         site's own dark mode follows the phone. No action bar: the site draws its own navy board. -->
+    <style name="Base.Theme.Harangszo" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- The window opens navy, so the start never flashes white. Below Android 11 the system bars are painted navy;
+         from 11 the app draws behind them and paints them itself (MainActivity). -->
+    <style name="Theme.Harangszo" parent="Base.Theme.Harangszo">
+        <item name="android:windowBackground">@color/board</item>
+        <item name="android:colorPrimary">@color/board</item>
+        <item name="android:colorPrimaryDark">@color/board</item>
+        <item name="android:colorAccent">@color/board</item>
+        <item name="android:statusBarColor">@color/board</item>
+        <item name="android:navigationBarColor">@color/board</item>
+    </style>
+</resources>

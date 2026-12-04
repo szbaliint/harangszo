@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: the system splash is the white bell on the board navy, as on the launcher. -->
+    <style name="Theme.Harangszo" parent="Base.Theme.Harangszo">
+        <item name="android:windowBackground">@color/board</item>
+        <item name="android:colorPrimary">@color/board</item>
+        <item name="android:colorPrimaryDark">@color/board</item>
+        <item name="android:statusBarColor">@color/board</item>
+        <item name="android:navigationBarColor">@color/board</item>
+        <item name="android:windowSplashScreenBackground">@color/board</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

@@ -1,0 +1,9 @@
+{
+  "versionCode": 1,
+  "versionName": "1.0",
+  "apkUrl": "https://github.com/szbaliint/harangszo/releases/download/app-v1.0/harangszo-1.0.apk",
+  "notes": {
+    "hu": "Az első kiadás: a térkép alkalmazásként, és négy kezdőképernyő-modul (következő mise, mentett templomok, mai evangélium, gyónás).",
+    "en": "The first release: the map as an app, and four home-screen widgets (next Mass, saved churches, today's Gospel, confession)."
+  }
+}
