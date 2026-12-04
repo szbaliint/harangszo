@@ -32,6 +32,8 @@ jobs:
           mkdir -p _site
           cp index.html admin.html plebania.html jogi.html rolunk.html styles.css lang.js app.js admin.js plebania.js calendar.js schedule-editor.js church-photo.js analytics.js data.js config.js sw.js manifest.webmanifest _site/
           cp -r icons fonts _site/
+          # The Android app's download page and its version file (the app checks it for updates).
+          mkdir -p _site/app && cp app/index.html app/version.json _site/app/
           fill() {  # fill <placeholder> <value> <label>
             if [ -n "$2" ]; then
               python3 -c 'import sys; p="_site/config.js"; s=open(p).read(); open(p,"w").write(s.replace(sys.argv[1], sys.argv[2]))' "$1" "$2"
